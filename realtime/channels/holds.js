@@ -7,20 +7,6 @@ const { SLOT_TIMES, bookableDates, slotsFor, loadBusy } = require('../../utils/s
 
 const { rooms } = hub;
 
-// Бронь времени. Пациент выбрал врача, день и время: талон на 15 секунд закрепляется за ним, остальные видят его занятым.
-// Клиент → сервер (все с подтверждением, ack):
-//   hold:acquire { doctorId, date: 'ГГГГ-ММ-ДД', time: 'ЧЧ:ММ' } → { ok: true, ttlMs }
-//                                                               или { ok: false, code, status, error }
-//       code: login (гость) · forbidden (не пациент) · invalid (нет такого талона) · taken (занят записью или чужой бронью)
-//             · cooldown (вы только что держали этот талон) · rate (слишком часто)
-//   hold:release {} → { ok: true }   (снять бронь; безопасно вызывать, даже если брони нет)
-// Сервер → клиенты:
-//   hold:changed { doctorId, date, time, held }       в комнату slots:{doctorId}: талон забронирован или освободился
-//   hold:ended   { doctorId, date, time, reason }     только держателю: 'timeout' (время вышло) · 'replaced' (выбрал другое время или
-//                                                     снял бронь в другой вкладке) · 'booked' (талон занят записью)
-// Текущие брони новый наблюдатель получает в ответе на slots:watch (см. slots.js).
-
-// Не больше 6 бронирований подряд, дальше одно в 3 секунды: быстрый перебор талонов не нужен ни одному живому человеку
 const acquireLimiter = createLimiter({ capacity: 6, refillPerSecond: 0.3 });
 
 const reply = (ack, payload) => { if (typeof ack === 'function') ack(payload); };
@@ -29,7 +15,7 @@ const refusal = (code, status, error, extra = {}) => ({ ok: false, code, status,
 
 const isPatient = (identity) => identity?.role === 'patient' && Boolean(identity.patientId);
 
-// Талон существует, не в прошлом и не занят записью. Правила те же, что при записи (utils/schedule.js)
+
 async function isFreeInDatabase(doctorId, date, time) {
   const busy = await loadBusy(Appointment, doctorId, [date]);
   return Boolean(slotsFor(date, busy.get(date)).find((slot) => slot.time === time)?.free);
@@ -69,7 +55,6 @@ async function acquire(socket, data, ack) {
   return reply(ack, refusal('taken', 409, 'Этот талон сейчас выбирает другой пациент'));
 }
 
-// События хранилища и шины подключаются один раз на процесс, а не при каждом подключении сокета
 let wired = false;
 function wire() {
   if (wired) return;
@@ -78,11 +63,9 @@ function wire() {
   slotHolds.events.on('changed', ({ doctorId, date, time, held }) => {
     hub.emit(rooms.slots(doctorId), 'hold:changed', { doctorId, date, time, held });
   });
-  // у каждого сокета есть личная комната с его id: так событие уходит только той вкладке, которая бронировала
   slotHolds.events.on('ended', ({ socketId, doctorId, date, time, reason }) => {
     hub.emit(socketId, 'hold:ended', { doctorId, date, time, reason });
   });
-  // Запись создана или перенесена на талон: бронь на него больше не нужна. Бронь пациента не переживает его запись
   bus.on(EVENTS.APPOINTMENT_CHANGED, (event) => {
     if (event.action === 'booked' || event.action === 'rescheduled') slotHolds.releaseSlot(event.doctorId, event.date, event.time, 'booked');
   });
@@ -104,7 +87,6 @@ function register(socket) {
     reply(ack, { ok: true });
   });
 
-  // вкладку закрыли или связь оборвалась: бронь снимается сразу, не дожидаясь таймера
   socket.on('disconnect', () => slotHolds.releaseSocket(socket.id));
 }
 

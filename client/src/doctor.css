@@ -174,23 +174,37 @@ textarea.doc-input { display: block; line-height: 1.35; }
   #print-root .ref-title { font-size: 22pt; }
 }
 
-/* ============ Узкие экраны ============ */
+/* ============ Только компьютер ============ */
+/* Мобильной раскладки у кабинета нет. Кабинет не сжимается уже 960 px (в узком окне появляется горизонтальная прокрутка),
+   а уже 768 px вместо него показывается сообщение .dr-gate. Телефоны и планшеты отсекаются раньше (DesktopOnly.jsx).
+   screen обязателен: при печати A4 «ширина окна» меньше 768 px, и без него распечатался бы пустой лист */
+@media screen {
+  .dr-shell, .dr-login { min-width: calc(960px / var(--vz, 1)); }
+}
+/* окно поуже: личное дело встаёт под профилем пациента, в шапке у кнопки «Для слабовидящих» остаётся значок */
 @media (max-width: 1100px) {
   .dr-columns { grid-template-columns: 1fr; }
+  .dr-top .a11y-btn span { display: none; }
+  .dr-nav { margin-left: 12px; }
+  .dr-nav-link { padding: 0 10px; }
 }
-@media (max-width: 900px) {
-  .dr-login { grid-template-columns: 1fr; }
-  .dr-login-side { padding: 24px; gap: 16px; }
-  .dr-login-text ul { display: none; }
-  .dr-login-main { padding: 28px 24px; }
-}
-@media (max-width: 640px) {
-  .dr-top-inner, .dr-main, .dr-foot-inner { padding-left: 16px; padding-right: 16px; }
-  .dr-who-text small { display: none; }
-  .dr-grid-4 { grid-template-columns: 1fr 1fr; }
-  .dr-grid-diag { grid-template-columns: 1fr; }
-  .dr-drug-row { grid-template-columns: 1fr 1fr; }
-  .dr-paper { padding: 8px; }
+
+.dr-desktop { display: contents; }
+.dr-narrow { display: none; }
+.dr-gate { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); }
+.dr-gate:focus { outline: none; }
+.dr-gate-card { width: min(440px, 100%); display: grid; justify-items: center; gap: 14px; padding: 28px 22px; background: var(--surface); border: 1px solid var(--line-strong); border-top: 4px solid var(--ink); border-radius: var(--radius-lg); text-align: center; }
+.dr-gate-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+.dr-gate-brand .dr-mark { color: var(--accent); }
+.dr-gate-icon { margin-top: 6px; color: var(--ink-3); }
+.dr-gate h1 { font-size: 21px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.dr-gate p { color: var(--ink-2); line-height: 1.55; }
+.dr-gate .dr-gate-hint { padding: 10px 12px; border: 1px solid var(--info-line); border-radius: var(--radius); background: var(--info-soft); color: var(--info-ink); font-size: 13.5px; }
+.dr-gate .btn { margin-top: 4px; min-height: 44px; height: auto; white-space: normal; }
+
+@media screen and (max-width: 767px) {
+  .dr-desktop { display: none; }
+  .dr-narrow { display: block; }
 }
 
 /* «Сегодня и завтра»: заголовок дня в таблице записей */
@@ -223,13 +237,6 @@ textarea.doc-input { display: block; line-height: 1.35; }
 .dr-profile-text { margin: 0; padding: 4px 18px 14px; line-height: 1.55; max-width: 80ch; }
 .dr-profile-list { margin: 0; padding: 4px 18px 14px 36px; list-style: disc; display: grid; gap: 4px; }
 .dr-profile-unfilled { padding: 18px; }
-@media (max-width: 720px) {
-  .dr-nav { margin-left: 8px; }
-  .dr-nav-link { padding: 0 8px; font-size: 13px; }
-  .dr-access-row { flex-direction: column; align-items: stretch; }
-  .dr-access-row .btn { margin-top: 0; }
-  .dr-profile-top { flex-wrap: wrap; }
-}
 
 /* Шапка блока «Личное дело» с кнопками «Скачать Word» и «Печать» */
 .dr-panel-head-row { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }

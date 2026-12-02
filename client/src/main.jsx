@@ -13,6 +13,8 @@ import ScrollTopButton from './components/ScrollTopButton.jsx'
 import SkipLink from './components/SkipLink.jsx'
 import VisionBar from './vision/VisionBar.jsx'
 import { initVision } from './vision/vision.js'
+// мобильная раскладка сайта пациентов: подключается после стилей компонентов, чтобы перекрывать их на телефоне
+import './mobile.css'
 
 // режим для слабовидящих применяется до первого рендера, чтобы страница не мигала
 initVision()

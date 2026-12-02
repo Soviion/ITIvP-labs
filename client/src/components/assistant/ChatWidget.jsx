@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { getErrorMessage, getStatus, isCanceled } from '../../api';
 import Icon from '../../ui/Icon';
+import { isTouch } from '../../utils/device';
 import { MAX_HISTORY, MAX_QUESTION, askAssistant } from './assistantApi';
 import './assistant.css';
 
@@ -84,6 +85,7 @@ export default function ChatWidget() {
   const [text, setText] = useState('');
   const [pending, setPending] = useState(false);
   const fabRef = useRef(null);
+  const panelRef = useRef(null);
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const abortRef = useRef(null);
@@ -100,9 +102,11 @@ export default function ChatWidget() {
     return () => document.body.classList.remove('assistant-open');
   }, [open, hidden]);
 
-  // при открытии фокус в поле ввода
+  // при открытии фокус в поле ввода; на телефоне — на само окно, иначе клавиатура закроет быстрые вопросы
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (!open) return;
+    if (isTouch()) panelRef.current?.focus();
+    else inputRef.current?.focus();
   }, [open]);
 
   // новые сообщения прокручивают список вниз
@@ -195,7 +199,7 @@ export default function ChatWidget() {
   const empty = messages.length === 0;
 
   return (
-    <section className="as-panel" role="dialog" aria-label="Помощник «Твой талон»" onKeyDown={(event) => { if (event.key === 'Escape') close(); }}>
+    <section ref={panelRef} tabIndex={-1} className="as-panel" role="dialog" aria-label="Помощник «Твой талон»" onKeyDown={(event) => { if (event.key === 'Escape') close(); }}>
       <header className="as-head">
         <strong>Помощник «Твой талон»</strong>
         <div className="as-head-actions">

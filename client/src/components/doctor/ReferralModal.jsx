@@ -3,15 +3,21 @@ import { getErrorMessage } from '../../api';
 import { addReferral } from '../../doctorApi';
 import Banner from '../../ui/Banner';
 import Button from '../../ui/Button';
+import Combobox from '../../ui/Combobox';
 import Field from '../../ui/Field';
 import Modal from '../../ui/Modal';
 import { toInputDate } from './format';
 
 const ICD_RE = /^[A-Za-z]\d{2}(\.\d{1,2})?$/;
-const SPECIALTIES = [
-  'Терапевт', 'Кардиолог', 'Невролог', 'Хирург', 'Офтальмолог', 'Отоларинголог (ЛОР)', 'Эндокринолог',
-  'Гастроэнтеролог', 'Дерматолог', 'Уролог', 'Гинеколог', 'Травматолог-ортопед',
-  'Общий анализ крови', 'Рентгенография', 'УЗИ', 'ЭКГ', 'МРТ', 'КТ',
+const DESTINATIONS = [
+  {
+    label: 'Специалисты',
+    options: [
+      'Терапевт', 'Кардиолог', 'Невролог', 'Хирург', 'Офтальмолог', 'Отоларинголог (ЛОР)', 'Эндокринолог',
+      'Гастроэнтеролог', 'Дерматолог', 'Уролог', 'Гинеколог', 'Травматолог-ортопед',
+    ],
+  },
+  { label: 'Исследования', options: ['Общий анализ крови', 'Рентгенография', 'УЗИ', 'ЭКГ', 'МРТ', 'КТ'] },
 ];
 
 function leafErrors(error) {
@@ -33,10 +39,11 @@ export default function ReferralModal({ open, onClose, patientId, lastVisit, onS
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const setValue = (name) => (event) => {
-    setValues((prev) => ({ ...prev, [name]: event.target.value }));
+  const change = (name, value) => {
+    setValues((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
+  const setValue = (name) => (event) => change(name, event.target.value);
 
   async function submit(event) {
     event.preventDefault();
@@ -88,12 +95,9 @@ export default function ReferralModal({ open, onClose, patientId, lastVisit, onS
       <form id="referral-form" onSubmit={submit} noValidate className="stack">
         {problem && <Banner kind="error">{problem}</Banner>}
 
-        <Field label="Куда направляется" error={errors.toSpecialty} hint="Специалист или вид исследования">
+        <Field label="Куда направляется" error={errors.toSpecialty} hint="Специалист или исследование. Можно вписать свой вариант">
           {(props) => (
-            <>
-              <input {...props} list="referral-specialties" value={values.toSpecialty} onChange={setValue('toSpecialty')} autoFocus />
-              <datalist id="referral-specialties">{SPECIALTIES.map((name) => <option key={name} value={name} />)}</datalist>
-            </>
+            <Combobox {...props} groups={DESTINATIONS} value={values.toSpecialty} onChange={(value) => change('toSpecialty', value)} placeholder="Выберите из списка или напишите" autoFocus />
           )}
         </Field>
         <Field label="Учреждение" optional>

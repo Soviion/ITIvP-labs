@@ -13,12 +13,11 @@ import NotificationBadge from '../ui/NotificationBadge';
 import { useUnread } from '../realtime/hooks';
 import AppointmentToasts from './AppointmentToasts';
 import MessageNotifier from './questions/MessageNotifier';
+import MobileNav from './MobileNav';
 
-// Пункты выпадающего списка пользователя
+// Пункты выпадающего списка пользователя. Разделы кабинета пациента есть в шапке (на телефоне — в нижней панели),
+// поэтому здесь они не повторяются
 const PATIENT_ITEMS = [
-  { to: '/cabinet/tickets', icon: 'calendar', label: 'Мои талоны' },
-  { to: '/cabinet/card', icon: 'user', label: 'Моя медицинская карта' },
-  { to: '/cabinet/history', icon: 'list', label: 'Моя история болезни' },
   { to: '/cabinet/settings', icon: 'shield', label: 'Настройки' },
 ];
 const STAFF_ITEMS = [
@@ -28,7 +27,7 @@ const STAFF_ITEMS = [
 
 const ADMIN_ITEMS = [
   { to: '/staff', icon: 'calendar', label: 'Регистратура: записи' },
-  { to: '/doctor', icon: 'user', label: 'Кабинет врача' },
+  { to: '/doctor', icon: 'user', label: 'Кабинет врача', desktopOnly: true },
   { to: '/cabinet/settings', icon: 'shield', label: 'Настройки' },
 ];
 
@@ -54,6 +53,8 @@ function UserArea() {
 
   const items = isAdmin ? ADMIN_ITEMS : isStaff ? STAFF_ITEMS : PATIENT_ITEMS;
 
+  const leave = () => { setOpen(false); signOut(); toast.info('Вы вышли из аккаунта'); };
+
   return (
     <div className="user-area" ref={ref}>
       <span className="user-name">{displayName}</span>
@@ -71,13 +72,20 @@ function UserArea() {
             {user.twoFactorEnabled && <span className="badge badge-ok"><Icon name="shieldCheck" size={12} />2FA включена</span>}
           </div>
           {items.map((item) => (
-            <NavLink key={item.to} to={item.to} className="menu-item" onClick={() => setOpen(false)}>
+            <NavLink key={item.to} to={item.to} className={`menu-item ${item.desktopOnly ? 'desktop-only' : ''}`} onClick={() => setOpen(false)}>
               <Icon name={item.icon} size={16} />{item.label}
             </NavLink>
           ))}
+          {/* на телефоне в шапке нет места: «Контакты» и «Выйти» живут в этом меню */}
+          <NavLink to="/contacts" className="menu-item only-mobile" onClick={() => setOpen(false)}>
+            <Icon name="info" size={16} />Контакты и FAQ
+          </NavLink>
+          <button type="button" className="menu-item only-mobile menu-logout" onClick={leave}>
+            <Icon name="logout" size={16} />Выйти
+          </button>
         </div>
       )}
-      <button type="button" className="btn btn-secondary btn-sm logout-btn" onClick={() => { signOut(); toast.info('Вы вышли из аккаунта'); }}>
+      <button type="button" className="btn btn-secondary btn-sm logout-btn" onClick={leave}>
         <Icon name="logout" size={15} /><span>Выйти</span>
       </button>
     </div>
@@ -108,8 +116,9 @@ export default function SiteLayout() {
             {/* Запись на приём – главная страница, на неё ведёт логотип; в шапке быстрый доступ к разделам пациента */}
             {status === 'authed' && !isStaff && (
               <>
-                <NavLink to="/cabinet/card"><Icon name="user" size={16} />Моя медицинская карта</NavLink>
-                <NavLink to="/cabinet/history"><Icon name="list" size={16} />Моя история болезни</NavLink>
+                <NavLink to="/cabinet/tickets"><Icon name="calendar" size={16} />Мои талоны</NavLink>
+                <NavLink to="/cabinet/card"><Icon name="user" size={16} />Медицинская карта</NavLink>
+                <NavLink to="/cabinet/history"><Icon name="list" size={16} />История болезни</NavLink>
                 <NavLink to="/cabinet/questions"><Icon name="message" size={16} />Мои вопросы<NotificationBadge count={unread.total} unit="непрочитанных бесед" /></NavLink>
               </>
             )}
@@ -117,7 +126,7 @@ export default function SiteLayout() {
           </nav>
           <div className="topbar-right">
             <VisionToggle />
-            {status === 'authed' ? <UserArea /> : <Link to="/" className="btn btn-secondary btn-sm">Войти</Link>}
+            {status === 'authed' ? <UserArea /> : <Link to="/#login" className="btn btn-secondary btn-sm">Войти</Link>}
           </div>
         </div>
         <RetryBanner />
@@ -127,6 +136,7 @@ export default function SiteLayout() {
         <Outlet />
       </main>
       <SiteFooter onLowVision={visionActions.enable} />
+      <MobileNav />
     </div>
   );
 }
@@ -141,7 +151,7 @@ function SiteFooter({ onLowVision }) {
         <section className="footer-about" aria-label="О сервисе">
           <strong className="footer-title">Твой талон</strong>
           <p>Онлайн-запись к врачам поликлиники. Выберите специалиста, день и время — талон появится в личном кабинете, а напоминание придёт на почту.</p>
-          <p className="footer-note">Сервис не заменяет экстренную помощь. При угрозе жизни звоните <b>103</b>.</p>
+          <p className="footer-note">Сервис не заменяет экстренную помощь. При угрозе жизни звоните <a href="tel:103"><b>103</b></a>.</p>
         </section>
 
         <nav className="footer-col" aria-label="Разделы сервиса">
@@ -160,7 +170,7 @@ function SiteFooter({ onLowVision }) {
           <dl className="footer-facts">
             <div><dt>Приём талонов</dt><dd>пн–пт, 09:00–17:00</dd></div>
             <div><dt>Перерыв</dt><dd>13:00–14:00</dd></div>
-            <div><dt>Телефон</dt><dd className="mono">+375 (17) 000-00-00</dd></div>
+            <div><dt>Телефон</dt><dd className="mono"><a href="tel:+375170000000">+375 (17) 000-00-00</a></dd></div>
             <div><dt>Адрес</dt><dd>г. Минск, ул. Примерная, 1</dd></div>
             <div><dt>Почта</dt><dd>help@talon.example</dd></div>
           </dl>

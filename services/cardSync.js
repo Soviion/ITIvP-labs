@@ -1,6 +1,7 @@
 const { MedicalRecord, Patient } = require('../models');
 const MedicalCard = require('../mongo/models/MedicalCard');
 const { isConnected } = require('../config/mongo');
+const { updateCardSafely } = require('../mongo/services/saveCard');
 const { normalize, CODE_TAIL, stripCode } = require('../utils/text');
 
 // Медицинская карта живёт в двух базах: личное дело врача в MongoDB и карта пациента в PostgreSQL (кабинет пациента).
@@ -119,27 +120,28 @@ async function syncRecordListChange(patientId, field, { added, removed, replaced
 async function syncCardFromRecord(patientId, fields) {
   const wanted = fields.filter((field) => RECORD_FIELDS.includes(field));
   if (!wanted.length || !isConnected()) return false;
-  const [card, record] = await Promise.all([MedicalCard.findOne({ patientId }), MedicalRecord.findOne({ where: { patientId } })]);
-  if (!card || !record) return false;
+  const record = await MedicalRecord.findOne({ where: { patientId } });
+  if (!record) return false;
 
-  if (wanted.includes('bloodType')) card.bloodType = record.bloodType ?? undefined;
-  if (wanted.includes('heightCm')) card.heightCm = record.heightCm ?? undefined;
-  if (wanted.includes('weightKg')) card.weightKg = record.weightKg ?? undefined;
-  if (wanted.includes('diseases')) {
-    reconcile(card.diseases, record.diseases ?? [], (doc) => stripCode(diseaseLine(doc)), stripCode, diseaseFromLine);
-  }
-  if (wanted.includes('medications')) {
-    reconcile(card.medications, record.medications ?? [], (doc) => normalize(medicationLine(doc)), normalize, (line) => ({ name: line.slice(0, MAX_LENGTH) }));
-  }
-  await card.save();
-  return true;
+  const updated = await updateCardSafely(() => MedicalCard.findOne({ patientId }), (card) => {
+    if (wanted.includes('bloodType')) card.bloodType = record.bloodType ?? undefined;
+    if (wanted.includes('heightCm')) card.heightCm = record.heightCm ?? undefined;
+    if (wanted.includes('weightKg')) card.weightKg = record.weightKg ?? undefined;
+    if (wanted.includes('diseases')) {
+      reconcile(card.diseases, record.diseases ?? [], (doc) => stripCode(diseaseLine(doc)), stripCode, diseaseFromLine);
+    }
+    if (wanted.includes('medications')) {
+      reconcile(card.medications, record.medications ?? [], (doc) => normalize(medicationLine(doc)), normalize, (line) => ({ name: line.slice(0, MAX_LENGTH) }));
+    }
+  });
+  return Boolean(updated);
 }
 
 // Изменения анкеты пациента (ФИО, телефон, адрес, место работы и т.д.) обновляют данные пациента в личном деле
 async function refreshCardPatient(patientId) {
   if (!isConnected()) return false;
-  const [card, patient] = await Promise.all([MedicalCard.findOne({ patientId }), Patient.findByPk(patientId)]);
-  if (!card || !patient) return false;
+  const patient = await Patient.findByPk(patientId);
+  if (!patient) return false;
   const next = {
     lastName: patient.lastName,
     firstName: patient.firstName,
@@ -154,9 +156,12 @@ async function refreshCardPatient(patientId) {
     workplace: patient.workplace ?? undefined,
     trustedPerson: patient.trustedPerson ?? undefined,
   };
-  Object.entries(next).forEach(([key, value]) => card.set(`patient.${key}`, value));
-  await card.save({ validateModifiedOnly: true });
-  return true;
+  const updated = await updateCardSafely(
+    () => MedicalCard.findOne({ patientId }),
+    (card) => { Object.entries(next).forEach(([key, value]) => card.set(`patient.${key}`, value)); },
+    { validateModifiedOnly: true },
+  );
+  return Boolean(updated);
 }
 
 module.exports = { mirror, syncRecordListChange, syncRecordFromCard, syncPatientFromCard, syncCardFromRecord, refreshCardPatient, RECORD_FIELDS, PROFILE_FIELDS };

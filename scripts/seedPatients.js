@@ -108,6 +108,7 @@ async function wipeDemoPatients() {
       const LabResult = require('../mongo/models/LabResult');
       const found = await MedicalCard.find({ patientId: { $in: patientIds } }, '_id');
       await LabResult.deleteMany({ card: { $in: found.map((c) => c._id) } });
+      await require('../mongo/models/MedicalExtract').deleteMany({ patientId: { $in: patientIds } });
       cards = (await MedicalCard.deleteMany({ patientId: { $in: patientIds } })).deletedCount;
     } else {
       console.warn('MongoDB недоступна: личные дела демо-пациентов не удалены');

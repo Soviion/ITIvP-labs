@@ -223,8 +223,13 @@ async function describe(conversations, participant) {
   const people = await counterparts(conversations, side);
   // Последнее сообщение ищем по самому большому номеру, а не по lastSeq: при одновременной повторной отправке
   // один номер может остаться пустым (пропуск в нумерации безвреден, но в конце беседы не должен «стирать» последний текст)
-  const last = await Promise.all(conversations.map((item) => Message.findOne({ conversationId: item._id }).sort({ seq: -1 }).lean()));
-  const lastByConversation = new Map(last.filter(Boolean).map((message) => [String(message.conversationId), message]));
+  // Один запрос на весь список; сортировка совпадает с индексом { conversationId, seq }, прочитанным с конца
+  const last = await Message.aggregate([
+    { $match: { conversationId: { $in: conversations.map((item) => item._id) } } },
+    { $sort: { conversationId: -1, seq: -1 } },
+    { $group: { _id: '$conversationId', from: { $first: '$from' }, text: { $first: '$text' } } },
+  ]);
+  const lastByConversation = new Map(last.map((message) => [String(message._id), message]));
 
   return conversations.map((item) => {
     const lastMessage = lastByConversation.get(String(item._id));

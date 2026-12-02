@@ -1,0 +1,312 @@
+/* ============================================================================
+   Мобильная версия сайта пациентов «Твой талон» (и регистратуры на нём).
+   Кабинета врача это не касается: уже 768 px он не показывается (см. doctor.css и DesktopOnly).
+   Подключается в main.jsx после стилей компонентов. Все правила только для экрана: печать не меняется.
+   Граница 760 px совпадает с той, где из шапки убирается навигация, и с isPhoneWidth() в utils/device.js
+   ============================================================================ */
+
+/* элементы только для телефона и только для широкого экрана */
+.mobile-nav { display: none; }
+.only-mobile, .menu-item.only-mobile { display: none; }
+
+/* телефонные номера и почта в тексте: цвет берут у строки */
+.footer-note a, .qa-note a, .contacts-alert a { color: inherit; text-decoration: underline; }
+.contacts-dl .mono a { color: inherit; }
+
+@media screen and (max-width: 760px) {
+  :root { --bottomnav-h: 60px; --safe-bottom: env(safe-area-inset-bottom, 0px); --topbar-h: 56px; }
+  /* на сколько поднимать всё, что прижато к низу экрана (панель записи, кнопка помощника) */
+  body { --bottom-gap: var(--safe-bottom); }
+  body:has(.mobile-nav) { --bottom-gap: calc(var(--bottomnav-h) + var(--safe-bottom)); }
+
+  html { scroll-padding-top: calc(var(--topbar-h) + 8px); scroll-padding-bottom: calc(var(--bottomnav-h) + 12px); }
+  body { -webkit-tap-highlight-color: rgba(26, 95, 176, 0.14); }
+
+  .only-mobile { display: block; }
+  .menu-item.only-mobile { display: flex; }
+  .desktop-only, .menu-item.desktop-only, .site-footer a.footer-doctor { display: none; }
+
+  /* ---------- нижняя панель разделов ---------- */
+  .mobile-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 0 env(safe-area-inset-right, 0px) var(--safe-bottom) env(safe-area-inset-left, 0px);
+    background: var(--surface);
+    border-top: 1px solid var(--line-strong);
+  }
+  .mobile-nav a {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-width: 0;
+    height: calc(var(--bottomnav-h) - 1px);
+    padding: 0 2px;
+    color: var(--ink-3);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .mobile-nav a:hover { text-decoration: none; }
+  .mobile-nav a.is-active { color: var(--accent-strong); }
+  .mobile-nav a.is-active::before { content: ''; position: absolute; top: -1px; left: 18%; right: 18%; height: 3px; background: var(--accent); }
+  .mobile-nav-icon { position: relative; display: grid; place-items: center; height: 24px; }
+  .mobile-nav-icon .notify-badge { position: absolute; top: -5px; left: 14px; margin: 0; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
+  .mobile-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* пока открыта экранная клавиатура, прижатые к низу элементы только мешают вводу */
+  @media (pointer: coarse) {
+    body:has(:is(input:not([type='checkbox'], [type='radio'], [type='file']), textarea):focus) :is(.mobile-nav, .as-fab, .scroll-top) { display: none; }
+    body:has(:is(input:not([type='checkbox'], [type='radio'], [type='file']), textarea):focus) .booking-bar.is-ready { position: static; }
+  }
+
+  /* ---------- шапка ---------- */
+  .topbar-inner { gap: 8px; padding: 0 max(12px, env(safe-area-inset-left)) 0 max(12px, env(safe-area-inset-right)); }
+  .brand { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; }
+  .logo { gap: 8px; }
+  .brand .logo-text { display: grid; }
+  .brand .logo-text strong { font-size: 17px; }
+  .brand .logo-text small { display: none; }
+  .user-area { gap: 6px; }
+  .user-area .logout-btn { display: none; }
+  .a11y-btn { width: 44px; margin-right: 4px; }
+  .avatar-btn { min-height: 44px; }
+  .menu { position: fixed; top: calc(var(--topbar-h) + 4px); right: 10px; left: 10px; min-width: 0; max-height: calc(100dvh - var(--topbar-h) - var(--bottomnav-h) - 20px); overflow-y: auto; }
+  .menu-item { min-height: 46px; font-size: 16px; }
+  .menu-logout { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0; color: var(--danger); }
+
+  /* ---------- страница ---------- */
+  .content { padding: 16px max(12px, env(safe-area-inset-right)) 40px max(12px, env(safe-area-inset-left)); }
+  /* разделы переключаются нижней панелью и меню пользователя, поэтому крошки и вкладки кабинета не дублируем */
+  .breadcrumbs { display: none; }
+  .page-head { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 16px; }
+  .page-head h1 { font-size: 23px; }
+  .card.section { padding: 18px 16px; }
+  .side-card, .login-panel { padding: 18px 16px; }
+  .mood.side-card { padding: 14px 16px 12px; }
+  .section-head { flex-wrap: wrap; gap: 10px 12px; }
+  .section-head > div:nth-child(2) { flex: 1 1 0; }
+  .section-head > .btn { flex: 1 0 100%; margin-left: 0; }
+  .section-actions { flex-wrap: wrap; }
+  .section-actions .btn { flex: 1 1 140px; }
+  .form-narrow { max-width: none; }
+
+  /* ---------- размеры под палец ---------- */
+  .btn { height: auto; min-height: 44px; padding-top: 6px; padding-bottom: 6px; line-height: 1.25; text-align: center; white-space: normal; }
+  .btn-sm { min-height: 40px; }
+  .btn-icon { min-width: 44px; padding: 0; }
+  .btn-icon.btn-sm { width: 40px; min-width: 40px; }
+  .chip-btn { min-height: 40px; padding: 6px 14px; font-size: 14px; }
+  .segmented button { height: 40px; }
+  .tab { min-height: 44px; }
+  .link-btn, .more-link { min-height: 40px; }
+  .side-card > header a, .login-foot a { display: inline-block; padding: 8px 0; }
+  .login-foot { padding-top: 6px; }
+  .chip-item { padding: 3px 4px 3px 12px; }
+  .chip-item button { flex: none; width: 36px; height: 36px; }
+  .check { min-height: 44px; }
+  .check input { flex: none; width: 20px; height: 20px; }
+  .input-addon { width: 44px; }
+  .input-wrap input { padding-right: 48px; }
+  .toast-close { width: 36px; height: 36px; }
+
+  /* ---------- запись на приём ---------- */
+  /* clip вместо hidden: скругления обрезаются так же, но панель с кнопкой «Записаться» может прилипать к низу экрана */
+  .booking { overflow: clip; }
+  .bstep { scroll-margin-top: calc(var(--topbar-h) + 4px); }
+  .bstep-hint { margin-left: 0; }
+  .bstep > header { flex-wrap: wrap; row-gap: 8px; }
+  /* специальности — одна прокручиваемая строка, а не три ряда кнопок */
+  .chip-filter { flex-wrap: nowrap; margin: 0 -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+  .chip-btn { flex: none; white-space: nowrap; }
+  .doctor { min-height: 68px; }
+  .doctor-info strong { white-space: normal; }
+  .days { margin: 0 -16px; padding: 2px 16px 8px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
+  .day-btn { width: 82px; scroll-snap-align: start; }
+  .slots { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .slot { height: 46px; font-size: 16px; }
+  .booking-bar { position: static; flex-direction: column; align-items: stretch; gap: 8px; }
+  .booking-bar.is-ready { position: sticky; bottom: var(--bottom-gap); z-index: 5; padding: 10px 16px 12px; border-top: 2px solid var(--accent); }
+  .booking-controls { width: 100%; justify-items: stretch; }
+  .booking-controls .hold-inline { justify-content: center; }
+  .booking-actions { width: 100%; flex-wrap: nowrap; }
+  .booking-actions .btn { flex: 1 1 0; width: auto; }
+
+  /* ---------- талоны ---------- */
+  .ticket { gap: 12px; padding: 14px; }
+  .ticket .cell-title, .ticket .cell-sub { white-space: normal; overflow-wrap: anywhere; }
+  .ticket-side { grid-column: 1 / -1; justify-items: stretch; }
+  .ticket-side .pill { justify-self: start; }
+  .ticket-actions .btn { flex: 1; }
+  .tickets-toolbar { flex-wrap: wrap; margin-top: 4px; }
+  .tickets-toolbar .btn { margin-left: auto; }
+
+  /* ---------- медицинская карта ---------- */
+  .card-head .blood { min-width: 0; }
+  .blood select { height: 44px; }
+  .blood-note { max-width: none; }
+  .add-row { flex-wrap: wrap; }
+  .add-row .field { flex: 1 1 100%; }
+  .add-row .btn { flex: 1; }
+
+  /* ---------- профиль врача ---------- */
+  .doctor-hero { align-items: center; text-align: center; }
+  .doctor-hero-main { justify-items: center; width: 100%; }
+  .doctor-hero blockquote { text-align: left; justify-self: stretch; }
+  .doctor-facts { justify-content: center; }
+  .doctor-actions { display: grid; justify-self: stretch; }
+
+  /* ---------- контакты ---------- */
+  .contacts-quick { gap: 10px; }
+  .contacts-tile { grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; padding: 14px; }
+  .contacts-tile > * { grid-column: 2; }
+  .contacts-tile > .contacts-icon { grid-column: 1; grid-row: 1 / span 3; }
+  .contacts-tile h2 { margin: 0; line-height: 34px; }
+  .contacts-dl > div { align-items: center; flex-wrap: wrap; }
+  .contacts-dl a, .contacts-tile p a { display: inline-block; padding: 7px 0; }
+  .contacts-block { padding: 16px; }
+  .contacts-cta { justify-self: stretch; }
+  .contacts-faq details { padding: 0; }
+  .contacts-faq summary { align-items: center; padding: 12px 0; }
+  .contacts-faq details p { margin: 0 0 12px; }
+
+  /* ---------- регистрация ---------- */
+  .rstep > header { flex-wrap: wrap; padding: 14px 16px; }
+  .rstep-summary { flex: 1; min-width: 0; }
+  .rstep-body { padding: 4px 16px 18px; }
+  .rstep-actions .btn, .email-row .btn { width: 100%; }
+  .code-actions .btn { flex: 1 1 140px; }
+
+  /* ---------- история болезни и документ приёма ---------- */
+  .history-table td { padding: 4px 14px; }
+  .history-date a { display: inline-block; padding: 6px 0; }
+  .history-open .btn { width: 100%; margin-top: 4px; }
+
+  .visit-toolbar .spacer { display: none; }
+  .visit-toolbar .btn { flex: 1 1 130px; }
+  .visit-toolbar > a:first-child { flex-basis: 100%; }
+  .visit-ref-list { display: grid; }
+  /* лист A4 шириной 794 px на телефоне пришлось бы возить пальцем: показываем документ в ширину экрана,
+     подпись поля над значением. «Скачать Word» и «Печать» дают обычный лист A4 */
+  .visit-paper { padding: 0; overflow: visible; border: 0; background: none; }
+  .visit-paper .doc-sheet { width: 100%; min-height: 0; padding: 18px 14px; font-size: 15px; overflow-wrap: break-word; }
+  .visit-paper .doc-sheet :is(.doc-fields, .doc-fields tbody, .doc-fields tr, .doc-fields th, .doc-fields td) { display: block; width: auto; }
+  .visit-paper .doc-sheet .doc-fields tr { border: 1px solid #777; }
+  .visit-paper .doc-sheet .doc-fields tr + tr { border-top: 0; }
+  .visit-paper .doc-sheet .doc-fields th { border: 0; padding: 4px 10px; font-size: 13px; color: #333; }
+  .visit-paper .doc-sheet .doc-fields td { border: 0; padding: 5px 10px 7px; }
+  .visit-paper .doc-sheet .doc-fields td:empty::after { content: '—'; color: #777; }
+  .visit-paper .doc-sheet .ref-head { flex-direction: column; gap: 10px; }
+  .visit-paper .doc-sheet .ref-meta { text-align: left; }
+  .visit-paper .doc-sheet .ref-title { font-size: 20px; letter-spacing: 0.08em !important; }
+  .visit-paper .doc-sheet .ref-sign { flex-direction: column; align-items: stretch; }
+  .visit-paper .doc-sheet .ref-stamp { align-self: flex-end; }
+
+  /* ---------- регистратура ---------- */
+  .row .status-select { height: 40px; }
+  .toolbar .btn { flex: 1 1 140px; }
+
+  /* ---------- окна: прижаты к низу и занимают всю ширину ---------- */
+  dialog.modal-dialog { width: 100%; margin: auto 0 0; }
+  .modal-dialog .modal-panel { max-height: calc(100dvh - 24px); border-radius: 10px 10px 0 0; }
+  .modal-header { align-items: center; padding-top: 14px; padding-bottom: 12px; }
+  .modal-footer { padding-bottom: calc(14px + var(--safe-bottom)); }
+  .modal-footer .btn { flex: 1; }
+  .modal-body .days { margin: 0; padding-left: 2px; padding-right: 2px; scroll-padding-inline: 2px; }
+  dialog.modal-drawer { width: 100%; max-width: 100%; }
+
+  /* настройка двухфакторной защиты */
+  .modal-body:has(> .wizard) { padding: 0; }
+  .wizard { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .wizard-body { padding: 18px 16px; }
+  .wizard-actions { flex-wrap: wrap-reverse; }
+  .wizard-actions .btn { flex: 1 1 140px; }
+  .scan-layout { grid-template-columns: minmax(0, 1fr); }
+  .mobile-otpauth { display: grid; gap: 10px; }
+  .app-item { flex-wrap: wrap; }
+
+  /* шесть клеток кода помещаются и на экране 320 px */
+  .otp { justify-content: center; }
+  .otp, .otp-slot { gap: 5px; }
+  .otp input { width: clamp(30px, calc((100vw / var(--vz, 1) - 128px) / 6), 44px); height: 52px; }
+  .otp-dash { margin: 0 2px; }
+  .verify-box { justify-items: center; padding: 14px 8px; }
+
+  /* переписка с врачом */
+  .qa-conv { padding: 14px; gap: 10px; }
+  .qa-conv-last { max-width: 100%; white-space: nowrap; }
+  .qa-conv-main { flex: 1; }
+  .qa-conv-side { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .qa-note { padding: 8px 16px; }
+  .qa-composer { padding-left: 12px; padding-right: 12px; }
+  .qa-composer .qa-input textarea { height: 48px; min-height: 48px; }
+  /* кнопка отправки — только значок; подпись остаётся для скринридера */
+  .qa-composer .btn { flex: none; width: 48px; min-height: 48px; padding: 0; }
+  .qa-composer .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .qa-composer .btn { position: relative; }
+  .qa-composer .btn .icon { width: 20px; height: 20px; }
+  .qa-link { padding: 6px 2px; }
+
+  /* ---------- уведомления ---------- */
+  .toasts { inset: calc(var(--topbar-h) + 8px) 10px auto 10px; width: auto; }
+
+  /* ---------- помощник: круглая кнопка вместо широкой, окно на весь экран ---------- */
+  .as-fab { right: 12px; bottom: calc(var(--bottom-gap) + 12px); z-index: 25; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; }
+  .as-fab > span { display: none; }
+  .as-fab svg { width: 22px; height: 22px; }
+  .scroll-top { right: 15px; bottom: calc(var(--bottom-gap) + 70px); z-index: 24; width: 42px; height: 42px; }
+  /* когда внизу панель с кнопкой «Записаться», плавающие кнопки не должны её закрывать */
+  body:has(.booking-bar.is-ready) :is(.as-fab, .scroll-top) { display: none; }
+
+  .as-panel { top: 0; right: 0; bottom: 0; left: 0; width: auto; height: auto; padding-bottom: var(--safe-bottom); border: 0; border-radius: 0; }
+  body:has(.as-panel) { overflow: hidden; }
+  .as-head { padding-top: 8px; padding-bottom: 8px; }
+  .as-head-actions .btn { min-width: 44px; }
+  .as-chip { min-height: 44px; font-size: 15px; }
+  .as-msg { font-size: 15.5px; }
+  .as-send { height: 44px; }
+  .as-field textarea { min-height: 44px; padding-top: 11px; }
+
+  /* ---------- подвал ---------- */
+  .site-footer-inner { gap: 22px; }
+  .footer-col ul { grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .footer-col li a, .footer-link-btn { display: inline-flex; align-items: center; min-height: 42px; text-align: left; }
+  .footer-facts dd a { display: inline-block; padding: 9px 0; }
+  .shell:has(.mobile-nav) .site-footer { padding-bottom: var(--bottom-gap); }
+
+  /* ---------- версия для слабовидящих: панель настроек в три строки вместо половины экрана ---------- */
+  .vbar-inner { gap: 8px; padding: 8px 12px 10px; }
+  .vbar-group { width: 100%; min-width: 0; }
+  .vbar-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .vbar-row { flex-wrap: nowrap; overflow-x: auto; padding: 3px; }
+  .vbtn { flex: none; min-height: 40px; }
+  .vbtn-exit { width: 100%; margin: 0; padding: 6px 16px; }
+  /* при крупном масштабе колонки по длине подписи, а не равные: иначе «Вопросы» обрезается */
+  html[data-vision] .mobile-nav { grid-auto-columns: auto; border-top: 3px solid var(--line-strong); }
+  /* !important перебивает общее правило vision.css «ссылки всегда подчёркнуты»: здесь это вкладки, а не ссылки в тексте */
+  html[data-vision] .mobile-nav a { color: var(--ink) !important; text-decoration: none !important; }
+  html[data-vision] .mobile-nav a.is-active { color: var(--accent) !important; background: var(--accent-soft); }
+  html[data-vision] .mobile-nav a.is-active::before { height: 5px; }
+  html[data-vision] .mobile-nav-label { letter-spacing: 0; }
+  html[data-vision] .mobile-nav .notify-badge { color: var(--v-on-danger); }
+}
+
+/* Поля мельче 16 px iPhone увеличивает вместе со всей страницей при нажатии. Касается телефонов и планшетов */
+@media screen and (max-width: 760px), screen and (pointer: coarse) {
+  :is(.content, .modal-panel, .as-panel) :is(input, select, textarea) { font-size: 16px; }
+  :is(.content, .modal-panel) :is(input:not([type='checkbox'], [type='radio']), select) { height: 44px; }
+  :is(.content, .modal-panel) .otp input { height: 52px; font-size: 22px; }
+}
+
+/* Планшет и телефон боком: пальцем, но места по ширине больше */
+@media screen and (min-width: 761px) and (pointer: coarse) {
+  .btn { min-height: 40px; height: auto; }
+  .slot { height: 44px; }
+}

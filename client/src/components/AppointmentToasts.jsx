@@ -29,7 +29,7 @@ export default function AppointmentToasts() {
         toast.info(`Вас записали на ${when}.`, { ...options, title: 'Новая запись' });
         break;
       case 'completed':
-        toast.info('Заключение врача — в разделе «Моя история болезни».', { ...options, title: 'Приём завершён' });
+        toast.info('Заключение врача — в разделе «История болезни».', { ...options, title: 'Приём завершён' });
         break;
       case 'deleted':
         toast.info(`Запись на ${when} удалена ${by}.`, { ...options, title: 'Запись удалена' });

@@ -1,5 +1,3 @@
-// «Ведро с жетонами»: за каждое действие снимается жетон, жетоны медленно возвращаются.
-// express-rate-limit работает только для HTTP, поэтому для сокетов лимит свой. В тестах отключается так же, как HTTP-лимиты.
 function createLimiter({ capacity, refillPerSecond }) {
   const buckets = new Map();
 

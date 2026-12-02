@@ -1,0 +1,20 @@
+/* Поле с выпадающим списком (ui/Combobox.jsx) */
+.cbx { position: relative; }
+.cbx > input { width: 100%; padding-right: 40px; }
+.cbx-toggle { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 38px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--ink-3); cursor: pointer; }
+.cbx-toggle:hover { color: var(--ink); }
+.cbx-toggle svg { transition: transform 0.12s ease-out; }
+.cbx.is-open .cbx-toggle svg { transform: rotate(180deg); }
+
+.cbx-pop { position: fixed; z-index: 60; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); overflow: hidden; }
+.cbx-list { overflow-y: auto; overscroll-behavior: contain; padding-bottom: 4px; }
+.cbx-list:empty { display: none; }
+.cbx-group { position: sticky; top: 0; z-index: 1; padding: 8px 12px 4px; background: var(--surface); color: var(--ink-3); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.cbx-list > div + div .cbx-group { border-top: 1px solid var(--line); margin-top: 4px; }
+.cbx-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; padding: 6px 12px; font-size: 14px; cursor: pointer; scroll-margin-top: 30px; }
+.cbx-option svg { flex: none; color: var(--accent); }
+.cbx-option[aria-selected='true'] { font-weight: 600; }
+.cbx-option.is-active { background: var(--accent-soft); color: var(--accent-strong); }
+.cbx-empty { margin: 0; padding: 10px 12px; color: var(--ink-3); font-size: 13px; }
+
+@media (pointer: coarse) { .cbx-option { min-height: 44px; } }

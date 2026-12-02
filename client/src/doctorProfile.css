@@ -1,0 +1,48 @@
+/* Профиль врача: просмотр и редактирование в кабинете (и у администратора).
+   Кабинет только для компьютера, мобильных правил для него здесь нет. */
+
+.dr-pf-view .dr-profile-top { align-items: flex-start; }
+.dr-pf-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.dr-profile-top > .dr-pf-actions { flex: none; }
+.dr-pf-quote { margin: 10px 0 0; padding-left: 12px; border-left: 3px solid var(--accent); color: var(--ink-2); font-style: italic; max-width: 70ch; }
+.dr-pf-about { white-space: pre-line; }
+.dr-profile-top h2, .dr-profile-top p, .dr-pf-quote, .dr-profile-text, .dr-profile-list li { overflow-wrap: anywhere; }
+
+.dr-pf-form { display: grid; gap: 16px; max-width: 980px; }
+.dr-pf-card { padding: 0; overflow: hidden; }
+.dr-pf-body { display: grid; gap: 14px; padding: 16px 18px 18px; }
+.dr-pf-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.dr-pf-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.dr-pf-note { align-self: center; margin: 0; }
+.dr-pf-check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.dr-pf-check input { width: 18px; height: 18px; flex: none; margin: 0; }
+
+.dr-pf-photo { display: flex; align-items: flex-start; gap: 18px; }
+.dr-pf-preview { flex: none; border-radius: 4px; object-fit: cover; }
+.dr-pf-photo-side { display: grid; gap: 10px; min-width: 0; max-width: 60ch; }
+
+.dr-pf-rows { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.dr-pf-row { display: grid; gap: 10px; align-items: start; }
+.dr-pf-row-education { grid-template-columns: 90px minmax(0, 1.4fr) minmax(0, 1fr) auto; }
+.dr-pf-row-career { grid-template-columns: 170px minmax(0, 1.2fr) minmax(0, 1fr) auto; }
+.dr-pf-row-single { grid-template-columns: minmax(0, 1fr) auto; }
+.dr-pf-tools { display: flex; gap: 2px; }
+.dr-pf-row-education .dr-pf-tools, .dr-pf-row-career .dr-pf-tools { padding-top: 26px; } /* напротив поля, а не подписи */
+.dr-pf-up .icon { transform: rotate(180deg); }
+
+.dr-pf-save { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 18px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: 0 -4px 12px rgba(19, 28, 38, 0.08); }
+.dr-pf-save > .banner { flex: 1; margin: 0; }
+.dr-pf-save > .dr-head-actions { margin-left: auto; flex: none; }
+
+/* окно поуже (кабинет не сжимается уже 960 px): строки образования и опыта переносятся в два ряда */
+@media screen and (max-width: 1100px) {
+  .dr-pf-row-education { grid-template-columns: 90px minmax(0, 1fr) auto; }
+  .dr-pf-row-career { grid-template-columns: 170px minmax(0, 1fr) auto; }
+  .dr-pf-row-education > :nth-child(3), .dr-pf-row-career > :nth-child(3) { grid-column: 2; grid-row: 2; }
+  .dr-pf-row-education .dr-pf-tools, .dr-pf-row-career .dr-pf-tools { grid-column: 3; grid-row: 1; }
+}
+
+/* ---------- сайт пациентов: страница врача и доска почёта (тексты вводит сам врач) ---------- */
+.doctor-cols.is-single { grid-template-columns: minmax(0, 1fr); }
+.doctor-hero-main h1, .doctor-position, .doctor-hero blockquote, .doctor-cols .section-text, .doctor-cols .check-list li, .doctor-cols .timeline li div, .doctor-cols .timeline-year, .honor-info { overflow-wrap: anywhere; }
+.doctor-facts span { min-width: 0; }

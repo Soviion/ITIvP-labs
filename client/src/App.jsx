@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'rea
 import { AuthProvider } from './auth/AuthContext';
 import { useAuth } from './auth/context';
 import CabinetLayout from './components/CabinetLayout';
+import DesktopOnly from './components/doctor/DesktopOnly';
 import DoctorLayout from './components/doctor/DoctorLayout';
 import SiteLayout from './components/SiteLayout';
 import AppointmentsPage from './pages/AppointmentsPage';
@@ -21,6 +22,9 @@ import DoctorPatientPage from './pages/doctor/DoctorPatientPage';
 import DoctorProfilePage from './pages/doctor/DoctorProfilePage';
 import DoctorQuestionsPage from './pages/doctor/DoctorQuestionsPage';
 import DoctorSettingsPage from './pages/doctor/DoctorSettingsPage';
+import AdminDoctorPage from './pages/doctor/admin/AdminDoctorPage';
+import AdminDoctorsPage from './pages/doctor/admin/AdminDoctorsPage';
+import AdminPatientsPage from './pages/doctor/admin/AdminPatientsPage';
 import RouteAnnouncer from './components/RouteAnnouncer';
 import { RealtimeProvider } from './realtime/RealtimeProvider';
 import Banner from './ui/Banner';
@@ -64,8 +68,9 @@ function SiteSession() {
   return <AuthProvider portal="site"><RealtimeProvider portal="site"><Outlet /></RealtimeProvider></AuthProvider>;
 }
 
+// DesktopOnly: кабинет врача — рабочее место за компьютером, на телефонах и планшетах он не открывается
 function DoctorSession() {
-  return <AuthProvider portal="doctor"><RealtimeProvider portal="doctor"><Outlet /></RealtimeProvider></AuthProvider>;
+  return <DesktopOnly><AuthProvider portal="doctor"><RealtimeProvider portal="doctor"><Outlet /></RealtimeProvider></AuthProvider></DesktopOnly>;
 }
 
 // Кабинет врача открыт врачам и администратору: гостя отправляем на отдельный вход, остальным показываем «Нет доступа»
@@ -90,6 +95,12 @@ function RequireDoctor({ children }) {
   return children;
 }
 
+// Раздел администратора. Сервер проверяет роль сам; это чтобы врач по прямой ссылке не увидел пустые экраны
+function AdminOnly() {
+  const { isAdmin } = useAuth();
+  return isAdmin ? <Outlet /> : <Navigate to="/doctor" replace />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -104,6 +115,11 @@ export default function App() {
               <Route path="questions" element={<DoctorQuestionsPage />} />
               <Route path="profile" element={<DoctorProfilePage />} />
               <Route path="settings" element={<DoctorSettingsPage />} />
+              <Route path="admin" element={<AdminOnly />}>
+                <Route path="doctors" element={<AdminDoctorsPage />} />
+                <Route path="doctors/:doctorId" element={<AdminDoctorPage />} />
+                <Route path="patients" element={<AdminPatientsPage />} />
+              </Route>
             </Route>
             <Route path="doctor/*" element={<Navigate to="/doctor" replace />} />
           </Route>

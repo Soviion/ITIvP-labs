@@ -110,7 +110,6 @@
 .check input { width: 16px; height: 16px; accent-color: var(--accent); }
 
 /* ============ Личный кабинет ============ */
-.cabinet-tabs { margin-bottom: 20px; }
 .tab { text-decoration: none; }
 .tab:hover { text-decoration: none; }
 .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
@@ -147,7 +146,7 @@
 
 @media (max-width: 960px) {
   .home { grid-template-columns: 1fr; }
-  .side { position: static; order: -1; }
+  .side { position: static; }
   .rstep-body { padding-left: 22px; }
 }
 @media (max-width: 640px) {
@@ -251,13 +250,35 @@
 .blood-note { max-width: 190px; font-size: 12px; line-height: 1.35; color: var(--ink-3); }
 .blood select:disabled { opacity: 1; background: var(--surface-2); cursor: not-allowed; }
 
-/* Шапка на узких экранах: ссылки в одну строку, лишнее скрывается (разделы остаются в меню пользователя) */
+/* Шапка на узких экранах: ссылки в одну строку, лишнее скрывается. Разделы кабинета есть только здесь,
+   поэтому на широком экране они не прячутся (на телефоне их заменяет нижняя панель, mobile.css) */
 .nav a { white-space: nowrap; }
 .brand .logo-text { white-space: nowrap; }
-@media (max-width: 1000px) {
+/* У пациента четыре раздела: в ширину сайта (1180 px) они помещаются только без значков
+   и без подписи у кнопки «Для слабовидящих» */
+.topbar-inner:has(.nav a + a + a) :is(.nav a svg, .a11y-btn span) { display: none; }
+.topbar-inner:has(.nav a + a + a) .a11y-btn { padding: 0 8px; }
+/* на экранах поуже убираем значки, подписи и имя у всех */
+@media screen and (max-width: 1380px) {
+  .topbar-inner { gap: 16px; }
   .nav a svg { display: none; }
   .user-name { display: none; }
   .brand .logo-text small { display: none; }
+  .topbar .a11y-btn span { display: none; }
+  .topbar .a11y-btn { padding: 0 8px; }
+}
+/* планшет */
+@media screen and (max-width: 960px) {
+  .topbar-inner { gap: 10px; padding: 0 14px; }
+  .nav a { padding: 0 7px; font-size: 14px; }
+}
+/* самые узкие планшеты: четыре раздела и счётчик непрочитанных должны помещаться в одну строку */
+@media screen and (min-width: 761px) and (max-width: 880px) {
+  .topbar-inner:has(.nav a + a + a) .nav { gap: 0; }
+  .topbar-inner:has(.nav a + a + a) .nav a { padding: 0 5px; }
+}
+@media screen and (min-width: 761px) and (max-width: 860px) {
+  .brand .logo-text { display: none; }
 }
 @media (max-width: 760px) {
   .nav { display: none; }

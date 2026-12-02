@@ -22,6 +22,9 @@ function mongooseToApiError(err) {
   if (err.name === 'CastError') {
     return new ApiError(400, 'Некорректное значение в одном из полей');
   }
+  if (err.name === 'VersionError') {
+    return new ApiError(409, 'Личное дело только что изменили. Обновите страницу и повторите');
+  }
   if (err.code === 11000) {
     return new ApiError(409, 'Такая запись уже существует');
   }

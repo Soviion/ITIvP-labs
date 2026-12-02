@@ -26,7 +26,10 @@ const NAV = [
   { to: '/doctor', label: 'Записи', end: true, also: '/doctor/patients' },
   // вопросы пациентов получает только сам врач (администратор в переписку не допускается), кружок — число бесед с непрочитанным
   { to: '/doctor/questions', label: 'Вопросы', doctorOnly: true, badge: true },
-  { to: '/doctor/profile', label: 'Профиль' },
+  { to: '/doctor/admin/doctors', label: 'Врачи', adminOnly: true },
+  { to: '/doctor/admin/patients', label: 'Пациенты', adminOnly: true, also: '/doctor/patients' },
+  // у администратора своего профиля врача нет
+  { to: '/doctor/profile', label: 'Профиль', notAdmin: true },
   { to: '/doctor/settings', label: 'Настройки', adminOnly: true },
 ];
 
@@ -41,13 +44,21 @@ export default function DoctorLayout() {
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
+  // профиль меняется в разделе «Профиль»: он сообщает об этом событием, и имя в шапке перечитывается
+  const [profileVersion, setProfileVersion] = useState(0);
+  useEffect(() => {
+    const reload = () => setProfileVersion((n) => n + 1);
+    window.addEventListener('clinic:doctor-profile-changed', reload);
+    return () => window.removeEventListener('clinic:doctor-profile-changed', reload);
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     fetchDoctorMe(controller.signal)
-      .then(setDoctor)
+      .then((fresh) => { setDoctor(fresh); setProblem(''); })
       .catch((error) => { if (!isCanceled(error)) setProblem(getErrorMessage(error)); });
     return () => controller.abort();
-  }, []);
+  }, [profileVersion]);
 
   return (
     <div className="dr-shell">
@@ -59,12 +70,12 @@ export default function DoctorLayout() {
             <span><strong>Моя клиника</strong><small>кабинет врача</small></span>
           </Link>
           <nav className="dr-nav" aria-label="Разделы кабинета">
-            {NAV.filter((item) => (!item.adminOnly || isAdmin) && (!item.doctorOnly || isDoctor)).map((item) => (
+            {NAV.filter((item) => (!item.adminOnly || isAdmin) && (!item.doctorOnly || isDoctor) && (!item.notAdmin || !isAdmin)).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
-                className={({ isActive }) => `dr-nav-link ${isActive || (item.also && pathname.startsWith(item.also)) ? 'is-active' : ''}`}
+                className={({ isActive }) => `dr-nav-link ${isActive || (item.also && pathname.startsWith(item.also) && !(isAdmin && item.to === '/doctor')) ? 'is-active' : ''}`}
               >
                 {item.label}
                 {item.badge && <NotificationBadge count={unread.total} unit="непрочитанных бесед" />}

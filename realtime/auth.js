@@ -4,8 +4,6 @@ const { client } = require('../config/auth');
 
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
-// Браузер не применяет CORS к WebSocket: страница любого сайта может попытаться подключиться от имени посетителя.
-// Поэтому Origin проверяем сами. У не-браузерных клиентов (скрипты, тесты) заголовка нет, подмена Origin им ничего не даёт.
 function allowRequest(req, callback) {
   const { origin } = req.headers;
   if (!origin) return callback(null, true);
@@ -18,9 +16,6 @@ function rejection(code) {
   return error;
 }
 
-// Рукопожатие. Токен приходит в socket.handshake.auth (а не в адресе: адреса попадают в логи).
-// Без токена — гость: ему доступны только свободные талоны. Проверки те же, что в middleware/auth.js для обычных запросов,
-// в том числе tokenVersion из базы (смена пароля отзывает токен), а роль берётся из базы, а не из токена
 async function authenticate(socket, next) {
   const token = socket.handshake.auth?.token;
   if (!token) {
@@ -47,7 +42,6 @@ async function authenticate(socket, next) {
     };
     return next();
   } catch (err) {
-    // неверный, просроченный или отозванный токен — «unauthorized»; сбой базы — «unavailable» (клиент попробует позже)
     return next(err.statusCode === 401 || err.data?.code ? rejection('unauthorized') : rejection('unavailable'));
   }
 }
@@ -57,7 +51,6 @@ function expire(socket) {
   socket.disconnect(true);
 }
 
-// JWT живёт 1 час, а сокет может жить дольше. Без этого просроченный токен работал бы на открытом соединении бесконечно
 function scheduleExpiry(socket) {
   const { exp } = socket.data.identity;
   const timer = setTimeout(() => expire(socket), Math.min(Math.max(exp * 1000 - Date.now(), 0), MAX_TIMER_MS));
@@ -65,8 +58,6 @@ function scheduleExpiry(socket) {
   socket.once('disconnect', () => clearTimeout(timer));
 }
 
-// Раз в минуту сверяем открытые соединения с базой: сменили пароль, отключили аккаунт или поменяли роль — соединение закрывается,
-// а не дожидается следующего HTTP-запроса
 function startRevalidation(io, everyMs = Number(process.env.REALTIME_REVALIDATE_MS ?? 60000)) {
   const timer = setInterval(async () => {
     try {

@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Patient, MedicalRecord, Appointment, Doctor, Specialty } = require('../models');
+const { Patient, MedicalRecord, Appointment, Doctor, Specialty, User } = require('../models');
 const ApiError = require('../utils/ApiError');
 const { getBody } = require('../utils/request');
 const { toDisplayDate, toDisplayTime } = require('../utils/dates');
@@ -7,6 +7,7 @@ const { todayIso } = require('../utils/schedule');
 const MedicalCard = require('../mongo/models/MedicalCard');
 const { isConnected } = require('../config/mongo');
 const { snapshotFromPostgres } = require('../mongo/services/cardSnapshot');
+const { updateCardSafely } = require('../mongo/services/saveCard');
 const sendDocx = require('../utils/sendDocx');
 const { publishAppointmentChange } = require('../realtime/bus');
 const { applyVisitToRecord, applyVisitToCard } = require('../services/visitRecordSync');
@@ -51,6 +52,14 @@ async function assertOwnPatient(doctor, patientId) {
   const count = doctor.id ? await Appointment.count({ where: { doctorId: doctor.id, patientId } }) : 0;
   if (!count) throw new ApiError(403, 'Этот пациент не записан к вам на приём');
 }
+
+// Медкарту заполняет только врач. Администратор её смотрит и скачивает: из данных пациента он меняет лишь ФИО и телефон
+function assertCanWriteCard(req) {
+  if (req.doctor.isAdmin) throw new ApiError(403, 'Администратор только просматривает медкарты. Изменения вносит врач');
+}
+
+// То же для выписок (controllers/extractController.js): права и поиск карты в одном месте
+exports.shared = { doctorBrief, ownPatientId, loadCard, assertCanWriteCard };
 
 // Доступ врача к пациенту по номеру из тела запроса (используется подсказкой ИИ): тот же запрет, что и у остальных маршрутов
 exports.assertPatientAccess = (req, patientId) => assertOwnPatient(req.doctor, patientId);
@@ -176,7 +185,14 @@ exports.getPatient = async (req, res) => {
   if (!patient) throw new ApiError(404, 'Пациент не найден');
   const record = patient.medicalRecord;
 
-  const appointments = await Appointment.findAll({ where: req.doctor.isAdmin ? { patientId } : { doctorId: req.doctor.id, patientId }, order: [['date', 'DESC'], ['time', 'DESC']] });
+  // врач видит только записи к себе; администратор — все, поэтому для него у каждой записи указан врач
+  const appointments = await Appointment.findAll({
+    where: req.doctor.isAdmin ? { patientId } : { doctorId: req.doctor.id, patientId },
+    include: req.doctor.isAdmin ? [{ model: Doctor, as: 'doctor', attributes: ['id', 'lastName', 'firstName', 'middleName'], paranoid: false }] : [],
+    order: [['date', 'DESC'], ['time', 'DESC']],
+  });
+  // администратору нужно знать, есть ли у пациента учётная запись: на её почту уходит новый пароль
+  const account = req.doctor.isAdmin && patient.userId ? await User.findByPk(patient.userId, { attributes: ['email', 'role', 'twoFactorEnabled'] }) : null;
 
   let card = null;
   if (isConnected()) {
@@ -186,6 +202,7 @@ exports.getPatient = async (req, res) => {
 
   res.json({
     patient: { ...patient.toJSON(), medicalRecord: undefined },
+    ...(req.doctor.isAdmin ? { account: account?.role === 'patient' ? { email: account.email, twoFactorEnabled: account.twoFactorEnabled } : null } : {}),
     record: record ? {
       cardNumber: record.cardNumber,
       bloodType: record.bloodType,
@@ -195,7 +212,7 @@ exports.getPatient = async (req, res) => {
       medications: record.medications,
       allergies: record.allergies,
     } : null,
-    appointments: appointments.map((item) => ({ id: item.id, date: toDisplayDate(item.date), time: toDisplayTime(item.time), status: item.status })),
+    appointments: appointments.map((item) => ({ id: item.id, date: toDisplayDate(item.date), time: toDisplayTime(item.time), status: item.status, ...(item.doctor ? { doctorName: item.doctor.fullName } : {}) })),
     mongoAvailable: isConnected(),
     card,
   });
@@ -212,6 +229,7 @@ exports.getPatientAvatar = async (req, res) => {
 
 // POST /doctor/patients/:patientId/card — завести личное дело на основе профиля пациента
 exports.createCard = async (req, res) => {
+  assertCanWriteCard(req);
   const patientId = await ownPatientId(req);
   requireMongo();
   if (await MedicalCard.exists({ patientId })) throw new ApiError(409, 'Личное дело уже создано');
@@ -230,6 +248,7 @@ const asNamed = (item) => (typeof item === 'string' ? { name: item.trim() } : it
 
 // PATCH /doctor/patients/:patientId/card — врач дополняет данные: профиль, замеры, анамнез, списки
 exports.updateCard = async (req, res) => {
+  assertCanWriteCard(req);
   const card = await loadCard(await ownPatientId(req));
   const body = getBody(req);
 
@@ -257,8 +276,9 @@ exports.updateCard = async (req, res) => {
 
 // POST /doctor/patients/:patientId/card/visits — запись о приёме (жалобы, осмотр, диагноз, назначения)
 exports.addVisit = async (req, res) => {
+  assertCanWriteCard(req);
   const patientId = await ownPatientId(req);
-  const card = await loadCard(patientId);
+  await loadCard(patientId); // нет личного дела — сразу 404, до проверки записи на приём
   const body = getBody(req);
   const { doctor } = req;
 
@@ -280,17 +300,21 @@ exports.addVisit = async (req, res) => {
   if (body.appointmentId !== undefined && body.appointmentId !== null && body.appointmentId !== '') {
     appointment = await Appointment.findOne({ where: { id: Number(body.appointmentId), patientId, ...(doctor.isAdmin ? {} : { doctorId: doctor.id }) } });
     if (!appointment) throw new ApiError(400, 'Запись на приём не найдена среди ваших записей этого пациента');
-    if (card.visits.some((item) => item.appointmentId === appointment.id)) throw new ApiError(409, 'По этой записи приём уже оформлен');
     visit.appointmentId = appointment.id;
   }
 
-  await card.addVisit(visit);
+  let saved;
+  let card = await updateCardSafely(() => loadCard(patientId), (fresh) => {
+    // проверка по свежей версии: два одновременных сохранения не оформят один приём дважды
+    if (appointment && fresh.visits.some((item) => item.appointmentId === appointment.id)) throw new ApiError(409, 'По этой записи приём уже оформлен');
+    fresh.visits.push(visit);
+    saved = fresh.visits[fresh.visits.length - 1].toObject();
+  });
 
   // Диагноз и назначения попадают в карту пациента: в его кабинет и в личное дело (повторы не добавляются)
-  const saved = card.visits[card.visits.length - 1].toObject();
   try {
     await applyVisitToRecord(patientId, saved);
-    if (applyVisitToCard(card, saved)) await card.save();
+    card = await updateCardSafely(() => loadCard(patientId), (fresh) => applyVisitToCard(fresh, saved));
   } catch (err) {
     console.error(`Не удалось перенести диагноз и назначения в карту пациента: ${err.message}`);
   }
@@ -304,8 +328,8 @@ exports.addVisit = async (req, res) => {
 
 // POST /doctor/patients/:patientId/card/referrals — направление (номер вида 2026-0007-02)
 exports.addReferral = async (req, res) => {
+  assertCanWriteCard(req);
   const patientId = await ownPatientId(req);
-  const card = await loadCard(patientId);
   const body = getBody(req);
 
   const issuedAt = new Date();
@@ -317,25 +341,28 @@ exports.addReferral = async (req, res) => {
   // направление относится к приёму: либо указан явно, либо это последний приём этого врача сегодня
   const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
   const own = (visit) => (req.doctor.isAdmin ? !visit.doctor?.id : visit.doctor?.id === req.doctor.id);
-  const explicit = body.visitId && card.visits.id(body.visitId);
-  const latest = [...card.visits].reverse().find((visit) => own(visit) && sameDay(visit.date, issuedAt));
-  const visit = explicit || latest;
 
-  card.referrals.push({
-    visitId: visit?._id,
-    number: `${issuedAt.getFullYear()}-${String(patientId).padStart(4, '0')}-${String(card.referrals.length + 1).padStart(2, '0')}`,
-    issuedAt,
-    validUntil,
-    doctor: doctorBrief(req.doctor),
-    urgency: body.urgency === 'urgent' ? 'urgent' : 'planned',
-    toSpecialty: body.toSpecialty,
-    toFacility: emptyToUndefined(body.toFacility),
-    purpose: body.purpose,
-    diagnosis: emptyToUndefined(body.diagnosis),
-    icdCode: emptyToUndefined(body.icdCode),
-    notes: emptyToUndefined(body.notes),
+  // номер считается по свежей версии дела, поэтому у одновременно выписанных направлений он не совпадёт
+  const card = await updateCardSafely(() => loadCard(patientId), (fresh) => {
+    const explicit = body.visitId && fresh.visits.id(body.visitId);
+    const latest = [...fresh.visits].reverse().find((visit) => own(visit) && sameDay(visit.date, issuedAt));
+    const visit = explicit || latest;
+
+    fresh.referrals.push({
+      visitId: visit?._id,
+      number: `${issuedAt.getFullYear()}-${String(patientId).padStart(4, '0')}-${String(fresh.referrals.length + 1).padStart(2, '0')}`,
+      issuedAt,
+      validUntil,
+      doctor: doctorBrief(req.doctor),
+      urgency: body.urgency === 'urgent' ? 'urgent' : 'planned',
+      toSpecialty: body.toSpecialty,
+      toFacility: emptyToUndefined(body.toFacility),
+      purpose: body.purpose,
+      diagnosis: emptyToUndefined(body.diagnosis),
+      icdCode: emptyToUndefined(body.icdCode),
+      notes: emptyToUndefined(body.notes),
+    });
   });
-  await card.save();
   res.status(201).json(cardJson(card));
 };
 
