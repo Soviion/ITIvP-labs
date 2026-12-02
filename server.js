@@ -15,11 +15,13 @@ const meRouter = require('./routes/me');
 const slotsRouter = require('./routes/slots');
 const requireRole = require('./middleware/roles');
 const requireMongo = require('./middleware/requireMongo');
-const { connectMongo, mongoStatus } = require('./config/mongo');
+const { connectMongo, disconnectMongo, onMongoConnected, mongoStatus } = require('./config/mongo');
 const mongoRouter = require('./mongo/routes/cards');
 const doctorPortalRouter = require('./routes/doctorPortal');
 const ensureAdmin = require('./services/ensureAdmin');
 const loadDoctor = require('./middleware/doctor');
+const denyAdminWrites = require('./middleware/denyAdminWrites');
+const adminRouter = require('./routes/admin');
 const appointmentsRouter = require('./routes/appointments');
 const patientsRouter = require('./routes/patients');
 const doctorsRouter = require('./routes/doctors');
@@ -28,7 +30,7 @@ const chatRouter = require('./routes/chat');
 const assistantRouter = require('./routes/assistant');
 const aiConfig = require('./config/ai');
 const { attachRealtime } = require('./realtime');
-const { connectRedis, onRedisReady } = require('./config/redis');
+const { connectRedis, closeRedis, onRedisReady, redisState } = require('./config/redis');
 const { reconcile: restoreDeliveryQueue } = require('./services/deliveryQueue');
 
 const app = express();
@@ -56,8 +58,13 @@ app.get('/', (req, res) => {
 });
 
 // «Жив ли сервер» для healthcheck в docker-compose.yml и обратного прокси. Без входа и без обращения к базам:
-// если процесс отвечает, он жив; состояние баз смотрите в /mongo/health и в логах
-app.get('/health', (req, res) => res.json({ status: 'ok', uptime: Math.round(process.uptime()) }));
+// если процесс отвечает, он жив. storage показывает состояние MongoDB и Redis без обращения к ним: без них сервер
+// продолжает работать, поэтому на статус ответа это не влияет
+app.get('/health', (req, res) => res.json({
+  status: 'ok',
+  uptime: Math.round(process.uptime()),
+  storage: { mongo: mongoStatus().state, redis: redisState() },
+}));
 
 // Аутентификация и профиль
 app.use('/auth', authRouter);
@@ -70,7 +77,11 @@ app.use('/slots', slotsRouter);
 // MongoDB: альтернативное хранение медицинских карт документами (лабораторная работа №6).
 // Состояние подключения открыто всем, сами данные — только сотрудникам.
 app.get('/mongo/health', (req, res) => res.json(mongoStatus()));
-app.use('/mongo', auth, requireRole('staff'), requireMongo, mongoRouter);
+// администратору медкарты доступны только для чтения
+app.use('/mongo', auth, requireRole('staff'), denyAdminWrites, requireMongo, mongoRouter);
+
+// Раздел администратора: все врачи и пациенты. requireRole('admin') пропускает только администратора
+app.use('/admin', auth, requireRole('admin'), adminRouter);
 
 // Кабинет врача: записи к нему, личные дела пациентов, документы Word
 app.use('/doctor', auth, requireRole('doctor'), loadDoctor, doctorPortalRouter);
@@ -128,16 +139,36 @@ async function start() {
   if (aiMissing.length) console.warn(`ИИ-помощник: в .env не хватает ${aiMissing.join(', ')}`);
   const aiProvider = aiConfig.getProvider();
   console.log(`ИИ-помощник (чат пациентов и подсказка врачу): ${aiProvider ? `${aiProvider.name} (${aiProvider.model})` : 'не настроен, чат отвечает справочными ответами, подсказка врачу недоступна'}`);
-  await connectMongo(); // необязательно: без MONGO_URI или при ошибке подключения сервер всё равно запускается
-
-  // Redis (REDIS_URI) — очередь доставки сообщений офлайн-адресату; тоже необязательный. При каждом (пере)подключении
-  // очередь пересобирается из MongoDB, чтобы после простоя Redis ни одно сообщение не осталось «в пути»
+  // Очередь доставки пересобирается из MongoDB при каждом (пере)подключении любой из двух баз, чтобы после простоя
+  // ни одно сообщение не осталось «в пути»
   onRedisReady(restoreDeliveryQueue);
-  connectRedis();
+  onMongoConnected(restoreDeliveryQueue);
+  await connectMongo(); // необязательно: без MONGO_URI сервер работает без личных дел, при ошибке повторяет попытки
+  connectRedis(); // Redis (REDIS_URI) тоже необязательный: очередь чата, лимиты запросов и кеш, см. config/redis.js
 
   // Socket.IO живёт на том же HTTP-сервере и порту, что и REST
   const server = app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
-  attachRealtime(server);
+  const io = attachRealtime(server);
+  handleShutdown(server, io);
+}
+
+// docker stop и обновление контейнера присылают SIGTERM. Node, запущенный первым процессом контейнера, без обработчика
+// его не замечает, и через 10 секунд процесс убивают принудительно. Здесь соединения с базами закрываются по порядку
+function handleShutdown(server, io) {
+  let stopping = false;
+  const stop = async (signal) => {
+    if (stopping) return;
+    stopping = true;
+    console.log(`Получен ${signal}, сервер завершает работу`);
+    setTimeout(() => process.exit(1), 8000).unref(); // страховка, если что-то зависло
+    server.close();
+    // именно транспорт, а не io.close(): после «отключения сервером» клиент Socket.IO не переподключается сам
+    io.engine.close();
+    server.closeAllConnections();
+    await Promise.allSettled([disconnectMongo(), closeRedis(), sequelize.close()]);
+    process.exit(0);
+  };
+  ['SIGTERM', 'SIGINT'].forEach((signal) => process.on(signal, () => stop(signal)));
 }
 
 start();

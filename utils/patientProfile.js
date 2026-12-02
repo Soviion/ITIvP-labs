@@ -128,4 +128,4 @@ function validatePatientProfile(input) {
   return out;
 }
 
-module.exports = { validatePatientProfile, SOCIAL_STATUSES, GENDERS, ageOn };
+module.exports = { validatePatientProfile, validateName, SOCIAL_STATUSES, GENDERS, ageOn };

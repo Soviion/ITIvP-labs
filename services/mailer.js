@@ -77,6 +77,39 @@ async function sendAccessEmail(to, password, loginUrl, clinicName = 'Моя кл
   });
 }
 
+const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
+
+// Администратор сбросил пароль пациента: новый пароль получает только владелец почты
+async function sendNewPasswordEmail(to, password, loginUrl) {
+  await getTransporter().sendMail({
+    from: smtp.from,
+    to,
+    subject: 'Новый пароль от личного кабинета — Твой талон',
+    text: [
+      'Администратор клиники сбросил пароль от вашего личного кабинета.',
+      '',
+      `Почта: ${to}`,
+      `Новый пароль: ${password}`,
+      '',
+      `Войти: ${loginUrl}`,
+      '',
+      'Прежний пароль больше не действует. После входа смените пароль в разделе «Настройки».',
+      'Если вы не просили сбросить пароль, позвоните в регистратуру.',
+    ].join('\n'),
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#14202b">
+        <h2 style="margin:0 0 14px">Новый пароль от личного кабинета</h2>
+        <p>Администратор клиники сбросил пароль от вашего личного кабинета.</p>
+        <table style="border-collapse:collapse;width:100%;font-size:15px">
+          <tr><td style="padding:8px 0;color:#5b6773;width:130px">Почта</td><td style="padding:8px 0"><b>${escapeHtml(to)}</b></td></tr>
+          <tr><td style="padding:8px 0;color:#5b6773">Новый пароль</td><td style="padding:8px 0"><b style="font-family:Consolas,monospace;font-size:17px">${escapeHtml(password)}</b></td></tr>
+        </table>
+        <p style="margin:24px 0 8px"><a href="${loginUrl}" style="display:inline-block;padding:11px 28px;background:#1d5fb4;color:#fff;text-decoration:none;font-weight:700">Войти</a></p>
+        <p style="color:#5b6773;font-size:13px">Прежний пароль больше не действует. После входа смените пароль в разделе «Настройки». Если вы не просили сбросить пароль, позвоните в регистратуру.</p>
+      </div>`,
+  });
+}
+
 // Проверка настроек SMTP (npm run mail:check)
 async function verifyConnection() {
   await getTransporter().verify();
@@ -91,4 +124,4 @@ async function sendTestEmail() {
   });
 }
 
-module.exports = { sendCodeEmail, sendAccessEmail, verifyConnection, sendTestEmail };
+module.exports = { sendCodeEmail, sendAccessEmail, sendNewPasswordEmail, verifyConnection, sendTestEmail };

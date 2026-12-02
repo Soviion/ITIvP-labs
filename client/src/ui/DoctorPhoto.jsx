@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 // Иллюстрированный портрет врача (вместо фотографии): внешность задаётся в профиле — цвет кожи и волос, причёска, очки, борода.
 const BACK_HAIR = {
@@ -15,7 +15,8 @@ const FRINGE = {
 // Если у врача есть photo — показываем фотографию, иначе рисованный портрет по параметрам look.
 export default function DoctorPhoto({ look, photo, size = 64, rounded = 14, label }) {
   const id = useId().replace(/:/g, '');
-  if (photo) {
+  const [failed, setFailed] = useState(null); // адрес фото, которое не загрузилось: вместо него рисуем портрет
+  if (photo && failed !== photo) {
     return (
       <img
         className="doctor-photo"
@@ -24,6 +25,7 @@ export default function DoctorPhoto({ look, photo, size = 64, rounded = 14, labe
         width={size}
         height={size}
         loading="lazy"
+        onError={() => setFailed(photo)}
         style={{ borderRadius: rounded, flex: 'none', objectFit: 'cover', background: '#dfe3dc' }}
       />
     );

@@ -56,6 +56,17 @@ export const addReferral = (patientId, referral) => api
   .post(`/doctor/patients/${patientId}/card/referrals`, referral, once)
   .then(({ data }) => data);
 
+// ---------- Выписки ----------
+
+export const fetchExtracts = (patientId, signal) => api.get(`/doctor/patients/${patientId}/extracts`, { signal }).then(({ data }) => data.data);
+
+export const createExtract = (patientId, values) => api.post(`/doctor/patients/${patientId}/extracts`, values, once).then(({ data }) => data);
+
+export const downloadExtractDocx = (patientId, extractId) => downloadDocx(
+  `/doctor/patients/${patientId}/extracts/${extractId}.docx`,
+  'Выписка.docx',
+);
+
 // ---------- Word ----------
 
 // Имя файла из Content-Disposition: filename*=UTF-8''... (кириллица) или обычный filename
@@ -105,6 +116,23 @@ export const downloadReferralDocx = (patientId, referralId) => downloadDocx(
   `/doctor/patients/${patientId}/referrals/${referralId}.docx`,
   'Направление.docx',
 );
+
+// ---------- Свой профиль врача ----------
+
+// { profile, isAdmin }: у врача без карточки profile.id = null, у администратора profile = null
+export const fetchOwnProfile = (signal) => api.get('/doctor/profile', { signal }).then(({ data }) => data);
+
+export const saveOwnProfile = (values) => api.put('/doctor/profile', values, once).then(({ data }) => data.profile);
+
+// Файл отправляется телом запроса как есть; сервер сам обрезает его до квадрата и уменьшает
+export const uploadOwnPhoto = (file) => api
+  .put('/doctor/profile/photo', file, { headers: { 'Content-Type': file.type }, transformRequest: [(data) => data], timeout: 30_000, retry: false })
+  .then(({ data }) => data.profile);
+
+export const removeOwnPhoto = () => api.delete('/doctor/profile/photo', once).then(({ data }) => data.profile);
+
+// Справочник специальностей для выбора в профиле
+export const fetchSpecialtyList = (signal) => api.get('/specialties', { signal }).then(({ data }) => data);
 
 // Открыть доступ новому врачу: сервер создаст аккаунт и отправит на почту роль, почту и пароль
 export const grantDoctorAccess = (email) => api

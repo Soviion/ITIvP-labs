@@ -26,6 +26,7 @@ export function toInputDate(value) {
 
 export const GENDER_LABELS = { male: 'мужской', female: 'женский' };
 export const SOCIAL_TEXT = { student: 'студент', schoolchild: 'школьник', child: 'ребёнок', adult: 'взрослый' };
+export const PERIOD_LABELS = { all: 'за всё время наблюдения', year: 'за последние 12 месяцев', halfyear: 'за последние 6 месяцев' };
 
 // Строка списка: «a; b, c» → ['a','b','c']
 export const splitList = (text) => String(text ?? '').split(/[;\n,]+/).map((item) => item.trim()).filter(Boolean);

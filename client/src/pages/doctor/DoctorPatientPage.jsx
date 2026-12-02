@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { useAuth } from '../../auth/context';
+import PatientAdminActions from './admin/PatientAdminActions';
 import { getErrorMessage, getFieldErrors, getStatus, isCanceled } from '../../api';
 import CardSheet from '../../components/doctor/CardSheet';
+import ExtractModal from '../../components/doctor/ExtractModal';
+import ExtractsTab from '../../components/doctor/ExtractsTab';
+import useExtracts from '../../components/doctor/useExtracts';
 import { draftToPayload, hasChanges, makeDraft } from '../../components/doctor/cardDraft';
 import { ageText, dotDate, fmtDate } from '../../components/doctor/format';
 import { PatientMark, StatusTag } from '../../components/doctor/PatientBadge';
@@ -10,7 +15,7 @@ import ReferralModal from '../../components/doctor/ReferralModal';
 import ReferralSheet from '../../components/doctor/ReferralSheet';
 import VisitModal from '../../components/doctor/VisitModal';
 import {
-  createCard, downloadCardDocx, downloadReferralDocx, fetchCard, fetchDoctorPatient, fetchPatientPhoto, updateCard,
+  createCard, downloadCardDocx, downloadExtractDocx, downloadReferralDocx, fetchCard, fetchDoctorPatient, fetchPatientPhoto, updateCard,
 } from '../../doctorApi';
 import Banner from '../../ui/Banner';
 import Button from '../../ui/Button';
@@ -59,7 +64,7 @@ function usePatientPhoto(patientId, avatar) {
 }
 
 // Профиль пациента из PostgreSQL: то, что пациент указал сам
-function ProfilePanel({ data }) {
+function ProfilePanel({ data, isAdmin }) {
   const { patient, record, appointments } = data;
   const [showAll, setShowAll] = useState(false);
   const VISIBLE = 2; // сначала показываем две последние записи, остальные раскрываются стрелкой
@@ -94,13 +99,13 @@ function ProfilePanel({ data }) {
         <Info label="Аллергии">{record?.allergies}</Info>
       </dl>
 
-      <h3 className="dr-subhead">Записи к вам</h3>
+      <h3 className="dr-subhead">{isAdmin ? 'Записи пациента' : 'Записи к вам'}</h3>
       {appointments.length === 0 ? <p className="dr-sub dr-pad">Записей нет</p> : (
         <>
           <ul className="dr-visits">
             {shown.map((item) => (
               <li key={item.id}>
-                <span>{dotDate(item.date)} в {item.time}</span>
+                <span>{dotDate(item.date)} в {item.time}{item.doctorName && <small className="dr-sub">{item.doctorName}</small>}</span>
                 <StatusTag status={item.status} />
               </li>
             ))}
@@ -117,11 +122,11 @@ function ProfilePanel({ data }) {
   );
 }
 
-// Личное дело в MongoDB: предпросмотр листа, редактирование, приёмы, направления, Word и печать
-function CardPanel({ patientId, data, card, setCard, reload }) {
+// Личное дело в MongoDB: предпросмотр листа, редактирование, приёмы, направления, выписки, Word и печать
+function CardPanel({ patientId, data, card, setCard, reload, readOnly }) {
   const toast = useToast();
   const photoUrl = usePatientPhoto(patientId, data.patient.avatar);
-  const [tab, setTab] = useState('document'); // document | referrals
+  const [tab, setTab] = useState('document'); // document | referrals | extracts
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -130,6 +135,9 @@ function CardPanel({ patientId, data, card, setCard, reload }) {
   const [visitOpen, setVisitOpen] = useState(false);
   const [referralOpen, setReferralOpen] = useState(false);
   const [selected, setSelected] = useState(null);
+  const extracts = useExtracts(patientId);
+  const [extractOpen, setExtractOpen] = useState(false);
+  const [selectedExtract, setSelectedExtract] = useState(null);
 
   const referrals = card.referrals ?? [];
   const current = referrals.find((item) => item._id === selected) ?? referrals[referrals.length - 1] ?? null;
@@ -157,10 +165,15 @@ function CardPanel({ patientId, data, card, setCard, reload }) {
     }
   }
 
-  async function download(kind, referralId) {
+  async function download(kind, id) {
     setBusy(kind);
     try {
-      const name = referralId ? await downloadReferralDocx(patientId, referralId) : await downloadCardDocx(patientId);
+      const request = {
+        card: () => downloadCardDocx(patientId),
+        referral: () => downloadReferralDocx(patientId, id),
+        extract: () => downloadExtractDocx(patientId, id),
+      }[kind];
+      const name = await request();
       toast.success(`Файл «${name}» сохранён`);
     } catch (error) {
       toast.error(getErrorMessage(error), { title: 'Не удалось скачать' });
@@ -182,7 +195,7 @@ function CardPanel({ patientId, data, card, setCard, reload }) {
       <header className="dr-panel-head dr-panel-head-row">
         <div>
           <h2>Личное дело</h2>
-          <span className="dr-sub">карта № {card.cardNumber}</span>
+          <span className="dr-sub">карта № {card.cardNumber}{readOnly ? ' · только просмотр' : ''}</span>
         </div>
         {tab === 'document' && !editing && (
           <div className="dr-head-actions">
@@ -197,11 +210,14 @@ function CardPanel({ patientId, data, card, setCard, reload }) {
         <button type="button" aria-pressed={tab === 'referrals'} className={`tab ${tab === 'referrals' ? 'is-active' : ''}`} onClick={() => setTab('referrals')} disabled={editing}>
           Направления<span className="tab-count">{referrals.length}</span>
         </button>
+        <button type="button" aria-pressed={tab === 'extracts'} className={`tab ${tab === 'extracts' ? 'is-active' : ''}`} onClick={() => setTab('extracts')} disabled={editing}>
+          Выписки{extracts.items && <span className="tab-count">{extracts.items.length}</span>}
+        </button>
       </div>
 
       {tab === 'document' && (
         <>
-          <div className="dr-actions-bar">
+          {!readOnly && <div className="dr-actions-bar">
             {editing ? (
               <>
                 <Button variant="primary" icon="check" loading={saving} disabled={!hasChanges(draft, card)} onClick={save}>Сохранить</Button>
@@ -212,9 +228,10 @@ function CardPanel({ patientId, data, card, setCard, reload }) {
                 <Button icon="pencil" onClick={startEdit}>Заполнить / изменить</Button>
                 <Button variant="primary" icon="plus" onClick={() => setVisitOpen(true)}>Добавить приём</Button>
                 <Button icon="list" onClick={() => setReferralOpen(true)}>Выписать направление</Button>
+                <Button icon="copy" onClick={() => setExtractOpen(true)}>Оформить выписку</Button>
               </>
             )}
-          </div>
+          </div>}
           {editing && (
             <div className="dr-gap">
               <Banner kind="info">Заполните пустые поля прямо в документе. ФИО, дата рождения и пол берутся из профиля пациента.</Banner>
@@ -229,8 +246,8 @@ function CardPanel({ patientId, data, card, setCard, reload }) {
 
       {tab === 'referrals' && (
         <>
-          <div className="dr-actions-bar">
-            <Button variant="primary" icon="plus" onClick={() => setReferralOpen(true)}>Выписать направление</Button>
+          {(!readOnly || current) && <div className="dr-actions-bar">
+            {!readOnly && <Button variant="primary" icon="plus" onClick={() => setReferralOpen(true)}>Выписать направление</Button>}
             {current && (
               <>
                 <span className="dr-spacer" />
@@ -238,13 +255,13 @@ function CardPanel({ patientId, data, card, setCard, reload }) {
                 <Button icon="copy" onClick={() => print(`referral-${current._id}`)}>Печать</Button>
               </>
             )}
-          </div>
+          </div>}
 
           {referrals.length === 0 ? (
             <div className="state state-center">
               <span className="state-icon"><Icon name="list" size={26} /></span>
               <h3>Направлений пока нет</h3>
-              <p>Выпишите направление к специалисту или на исследование — оно сразу сохранится в личном деле.</p>
+              <p>{readOnly ? 'Врачи этому пациенту направлений не выписывали.' : 'Выпишите направление к специалисту или на исследование — оно сразу сохранится в личном деле.'}</p>
             </div>
           ) : (
             <>
@@ -267,6 +284,34 @@ function CardPanel({ patientId, data, card, setCard, reload }) {
         </>
       )}
 
+      {tab === 'extracts' && (
+        <ExtractsTab
+          extracts={extracts}
+          selected={selectedExtract}
+          onSelect={setSelectedExtract}
+          readOnly={readOnly}
+          busy={busy}
+          onIssue={() => setExtractOpen(true)}
+          onDownload={(id) => download('extract', id)}
+          onPrint={print}
+        />
+      )}
+
+      {extractOpen && (
+        <ExtractModal
+          open
+          patientId={patientId}
+          card={card}
+          onClose={() => setExtractOpen(false)}
+          onSaved={(created) => {
+            extracts.add(created);
+            setSelectedExtract(created.id);
+            setExtractOpen(false);
+            setTab('extracts');
+            toast.success(`Выписка № ${created.number} оформлена`);
+          }}
+        />
+      )}
       {visitOpen && (
         <VisitModal
           open
@@ -303,6 +348,9 @@ function CardPanel({ patientId, data, card, setCard, reload }) {
 export default function DoctorPatientPage() {
   const { patientId } = useParams();
   const toast = useToast();
+  // администратор смотрит и скачивает медкарту, а изменить у пациента может только ФИО, телефон и пароль
+  const { isAdmin } = useAuth();
+  const location = useLocation();
   const [data, setData] = useState(null);
   const [card, setCard] = useState(null);
   const [phase, setPhase] = useState('loading'); // loading | ready | error | denied | missing
@@ -344,7 +392,9 @@ export default function DoctorPatientPage() {
     }
   }
 
-  const back = <Link to="/doctor" className="dr-back"><Icon name="arrowLeft" size={16} />Записи ко мне</Link>;
+  // откуда пришли, туда и возвращаемся: из списка пациентов администратора или из списка записей
+  const origin = location.state?.back ?? { to: '/doctor', label: isAdmin ? 'Записи' : 'Записи ко мне' };
+  const back = <Link to={origin.to} className="dr-back"><Icon name="arrowLeft" size={16} />{origin.label}</Link>;
 
   if (phase === 'loading' || (phase === 'error' && !error)) {
     return (
@@ -365,7 +415,7 @@ export default function DoctorPatientPage() {
             <span className="state-icon state-icon-error"><Icon name={phase === 'error' ? 'wifiOff' : 'lock'} size={26} /></span>
             <h3>{title}</h3>
             <p>{phase === 'denied' ? 'Вы можете открывать только тех пациентов, которые записаны к вам на приём.' : error}</p>
-            {phase === 'error' ? <Button variant="primary" icon="refresh" onClick={reload}>Повторить</Button> : <Link className="btn btn-secondary" to="/doctor">К списку записей</Link>}
+            {phase === 'error' ? <Button variant="primary" icon="refresh" onClick={reload}>Повторить</Button> : <Link className="btn btn-secondary" to={origin.to}>Вернуться к списку</Link>}
           </div>
         </section>
       </>
@@ -385,8 +435,10 @@ export default function DoctorPatientPage() {
         </div>
       </div>
 
+      {isAdmin && <PatientAdminActions patient={patient} account={data.account} onChanged={reload} />}
+
       <div className="dr-columns">
-        <ProfilePanel data={data} />
+        <ProfilePanel data={data} isAdmin={isAdmin} />
 
         {!data.mongoAvailable && !card ? (
           <section className="card dr-card-panel">
@@ -395,14 +447,16 @@ export default function DoctorPatientPage() {
             </Banner>
           </section>
         ) : card ? (
-          <CardPanel patientId={patientId} data={data} card={card} setCard={setCard} reload={reload} />
+          <CardPanel patientId={patientId} data={data} card={card} setCard={setCard} reload={reload} readOnly={isAdmin} />
         ) : (
           <section className="card dr-card-panel">
             <div className="state state-center">
               <span className="state-icon"><Icon name="user" size={26} /></span>
               <h3>Личное дело ещё не создано</h3>
-              <p>Дело создаётся на основе профиля пациента: все данные, которые он указал сам, попадут в документ. Остальное вы заполните на осмотре.</p>
-              <Button variant="primary" icon="plus" loading={creating} onClick={create}>Создать личное дело</Button>
+              <p>{isAdmin
+                ? 'Дело заводит врач на приёме. Пока доступны профиль и медицинские данные, которые указал сам пациент.'
+                : 'Дело создаётся на основе профиля пациента: все данные, которые он указал сам, попадут в документ. Остальное вы заполните на осмотре.'}</p>
+              {!isAdmin && <Button variant="primary" icon="plus" loading={creating} onClick={create}>Создать личное дело</Button>}
             </div>
           </section>
         )}

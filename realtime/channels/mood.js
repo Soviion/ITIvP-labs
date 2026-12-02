@@ -5,14 +5,6 @@ const MoodVote = require('../../mongo/models/MoodVote');
 const ApiError = require('../../utils/ApiError');
 const { isConnected } = require('../../config/mongo');
 
-// Опрос «Как ваше настроение сегодня?» — голосование в реальном времени.
-//   mood:get  {}         -> { ok, total, counts:{happy,neutral,sad}, myVote, canVote }   (гостям тоже: результаты открыты всем)
-//   mood:vote { mood }   -> то же самое после голосования; один голос на аккаунт в сутки
-//   mood:updated {total, counts}  сервер -> ВСЕМ подключённым после каждого голоса (и гостям)
-//   mood:day                      сервер -> всем, когда наступили новые сутки (клиент заново запрашивает mood:get)
-// Голосуют только вошедшие: иначе опрос накручивался бы без ограничений. Результаты анонимны: в базе нет аккаунта,
-// только необратимый хэш «аккаунт + день» (см. mongo/models/MoodVote.js).
-
 const { MOODS } = MoodVote;
 const TIMEZONE = process.env.POLL_TIMEZONE || 'Europe/Minsk';
 

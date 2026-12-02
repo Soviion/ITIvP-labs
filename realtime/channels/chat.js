@@ -10,15 +10,6 @@ const { isConnected } = require('../../config/mongo');
 
 const { rooms } = hub;
 
-// Канал чата «пациент — врач».
-// Правило одно для всех: сообщение СНАЧАЛА сохраняется в MongoDB, и только потом доставляется.
-//   адресат в сети      -> сразу по сокету (в его личную комнату: у него может быть открыто несколько вкладок)
-//   адресата нет в сети -> id встаёт в очередь доставки (Redis), отправитель видит «будет доставлено, когда врач в сети»;
-//                          при подключении адресата очередь выдаётся ему автоматически
-// Режима «сокет или очередь» нет, поэтому нет и гонки в момент переключения: сообщение не теряется ни в одном из случаев.
-// Подтверждённое «доставлено» — это «передано подключённому клиенту»; если связь оборвалась в этот момент, клиент
-// при переподключении догружает пропущенное через GET /chat/conversations/:id/messages?after=<seq>.
-
 const sendLimiter = createLimiter({ capacity: 5, refillPerSecond: 0.5 }); // 5 сообщений подряд, дальше одно в 2 секунды
 const openLimiter = createLimiter({ capacity: 20, refillPerSecond: 1 });
 
@@ -43,10 +34,6 @@ async function emitUnread(key) {
   }
 }
 
-// ---------- доставка ----------
-
-// Доставка недоставленных сообщений адресату по очереди. Для одного адресата выполняется строго по очереди,
-// чтобы порядок сообщений не перемешался, если подключение и новое сообщение случились одновременно
 const flushing = new Map();
 
 function flushPending(key) {
@@ -70,7 +57,7 @@ async function deliverPending(key) {
   });
   await Message.updateMany({ _id: { $in: pending.map((message) => message._id) }, deliveredAt: null }, { $set: { deliveredAt: now } });
 
-  // отправителям: «доставлено» (одним событием на беседу)
+  
   const byConversation = new Map();
   pending.forEach((message) => {
     const id = String(message.conversationId);
@@ -87,15 +74,15 @@ async function deliverPending(key) {
   await emitUnread(key);
 }
 
-// Что делать со свежим сообщением. Возвращает 'delivered' или 'queued' — это видит отправитель
+
 async function dispatch({ conversation, message, participant, duplicate }) {
-  if (duplicate) return message.deliveredAt ? 'delivered' : 'queued'; // повторная отправка: ничего не рассылаем второй раз
+  if (duplicate) return message.deliveredAt ? 'delivered' : 'queued'; 
 
   const senderKey = chat.keyOf(participant);
   const recipientKey = message.recipientKey;
   const conversationId = String(conversation._id);
 
-  // другие вкладки отправителя тоже видят своё сообщение (эта вкладка получит его в ответе и отсеет повтор по clientMsgId)
+  
   hub.emit(senderKey, 'chat:message', { conversationId, message: chat.serializeMessage(message) });
 
   let delivery = 'queued';
@@ -103,12 +90,12 @@ async function dispatch({ conversation, message, participant, duplicate }) {
     const now = new Date();
     hub.emit(recipientKey, 'chat:message', { conversationId, message: chat.serializeMessage({ ...message.toObject(), deliveredAt: now }) });
     await Message.updateOne({ _id: message._id, deliveredAt: null }, { $set: { deliveredAt: now } });
-    // отправитель (во всех своих вкладках) узнаёт, что сообщение дошло: в событии выше оно ещё «в пути»
+    
     hub.emit(senderKey, 'chat:delivered', { conversationId, seqs: [message.seq], deliveredAt: now });
     delivery = 'delivered';
   } else {
     await queue.enqueue(recipientKey, message._id);
-    // адресат мог подключиться как раз между проверкой и постановкой в очередь: проверяем ещё раз и забираем сами
+    
     if (hub.isOnline(recipientKey)) {
       await flushPending(recipientKey);
       const fresh = await Message.findById(message._id).select('deliveredAt').lean();
@@ -119,7 +106,7 @@ async function dispatch({ conversation, message, participant, duplicate }) {
   return delivery;
 }
 
-// Собеседнику показываем «прочитано», себе (во всех вкладках) обнуляем красный кружок
+
 async function announceRead(conversation, side) {
   hub.emit(chat.keyFor(conversation, chat.other(side)), 'chat:read', {
     conversationId: String(conversation._id),
@@ -129,7 +116,6 @@ async function announceRead(conversation, side) {
   await emitUnread(chat.keyFor(conversation, side));
 }
 
-// ---------- комната беседы: «вошёл в чат» / «вышел» ----------
 
 function sideInChat(conversationId, side) {
   const members = hub.getIo()?.sockets.adapter.rooms.get(rooms.chat(conversationId));
@@ -143,13 +129,12 @@ function leaveChat(socket) {
   socket.leave(rooms.chat(open.id));
   socket.leave(rooms.presence(open.peerKey));
   const { side } = socket.data.participant;
-  // у аккаунта может быть несколько вкладок: «вышел», только когда закрылась последняя
+  
   if (!sideInChat(open.id, side)) hub.emit(rooms.chat(open.id), 'chat:peer', { conversationId: open.id, side, state: 'left' });
 }
 
 // ---------- подключение ----------
 
-// Тем, кто не вправе пользоваться чатом, на любое действие отвечаем отказом: без ответа клиент ждал бы подтверждение вечно
 function deny(socket, code, error) {
   ['chat:open', 'chat:send', 'chat:read'].forEach((event) => socket.on(event, (data, ack) => reply(ack, { ok: false, code, error })));
 }
@@ -161,23 +146,21 @@ function register(socket) {
   }
   const participant = chat.participantFrom(socket.data.identity);
   if (!participant) {
-    // регистратура и администратор в чат не допускаются: переписка врачебная
     deny(socket, 403, 'Вопросы врачу доступны пациентам и врачам');
     return;
   }
   socket.data.participant = participant;
   const userKey = `u${participant.userId}`;
 
-  // Открыть беседу: вступаем в её комнату и начинаем следить, в сети ли собеседник
   socket.on('chat:open', async (data, ack) => {
     try {
       requireStorage();
       if (!openLimiter.take(userKey)) throw new ApiError(429, 'Слишком часто. Подождите немного');
       const conversation = await chat.loadConversation(participant, data?.conversationId);
-      leaveChat(socket); // вкладка показывает одну беседу
+      leaveChat(socket); 
       const id = String(conversation._id);
       const peerKey = chat.keyFor(conversation, chat.other(participant.side));
-      await socket.join([rooms.chat(id), rooms.presence(peerKey)]);
+      await socket.join([rooms.chat(id), rooms.presence(peerKey)]);                             // подключение в комнату
       socket.data.openChat = { id, peerKey };
       socket.to(rooms.chat(id)).emit('chat:peer', { conversationId: id, side: participant.side, state: 'joined' });
       reply(ack, { ok: true, present: hub.isPresent(peerKey), peerInChat: sideInChat(id, chat.other(participant.side)) });
@@ -186,9 +169,8 @@ function register(socket) {
     }
   });
 
-  socket.on('chat:close', () => leaveChat(socket));
+  socket.on('chat:close', () => leaveChat(socket)); 
 
-  // Отправить сообщение. Ответ (ack) приходит только после записи в MongoDB
   socket.on('chat:send', async (data, ack) => {
     try {
       requireStorage();
@@ -216,7 +198,6 @@ function register(socket) {
   socket.on('disconnecting', () => leaveChat(socket));
 }
 
-// После входа: выдать накопленное, пока человека не было в сети, и прислать счётчик непрочитанных
 async function onConnected(socket) {
   const { participant } = socket.data;
   if (!participant || !isConnected()) return;
@@ -229,7 +210,6 @@ async function onConnected(socket) {
   }
 }
 
-// Беседу прочитали через обычный запрос (REST): собеседнику всё равно нужно показать «прочитано»
 bus.on(EVENTS.CHAT_READ, ({ conversation, side }) => {
   announceRead(conversation, side).catch((err) => console.error(`Realtime chat: ${err.message}`));
 });

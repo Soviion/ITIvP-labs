@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { bookAppointment, getErrorMessage, getStatus } from '../api';
 import { useAuth } from '../auth/context';
@@ -76,6 +76,16 @@ export default function HomePage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [hold, setHold] = useState(HOLD_IDLE); // бронь выбранного времени (отсчёт показывает окно подтверждения)
   const [clearTimeKey, setClearTimeKey] = useState(0); // растёт, когда пациент отказался от записи: выбор времени снимается, бронь освобождается
+
+  // Окно входа на узком экране стоит под записью. Когда за ним пришли («Войти», переход на закрытую страницу,
+  // только что созданный аккаунт), прокручиваем к нему
+  const wantsLogin = mode === 'guest' && Boolean(location.hash === '#login' || location.state?.from || location.state?.registered);
+  useEffect(() => {
+    if (!wantsLogin) return undefined;
+    // кадр спустя: каркас сайта при смене страницы сам возвращает прокрутку в начало
+    const frame = requestAnimationFrame(() => document.getElementById('login')?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [wantsLogin, location.key]);
 
   // после входа возвращаем на страницу, которую пациент пытался открыть
   if (status === 'authed' && location.state?.from) return <Navigate to={location.state.from} replace />;

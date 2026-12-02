@@ -117,6 +117,8 @@ const medicalCardSchema = new mongoose.Schema({
   referrals: [referralSchema],
 }, {
   timestamps: true,
+  // save() проверяет версию документа: две одновременные правки не затирают друг друга (см. mongo/services/saveCard.js)
+  optimisticConcurrency: true,
   toJSON: { virtuals: true },
   toObject: { virtuals: true },
 });
@@ -168,12 +170,14 @@ medicalCardSchema.statics.findByTag = function findByTag(tag) {
   return this.find({ tags: tag.toLowerCase() }); // массив содержит значение
 };
 
-// Каскадное удаление. Удалили карту — удаляем и её анализы из другой коллекции 
-async function removeLabResults(cardId) {
-  if (cardId) await mongoose.model('LabResult').deleteMany({ card: cardId });
+// Каскадное удаление. Удалили карту — удаляем и её анализы и выписки из других коллекций
+async function removeCardDocuments(cardId) {
+  if (!cardId) return;
+  await require('./LabResult').deleteMany({ card: cardId });
+  await require('./MedicalExtract').deleteMany({ card: cardId });
 }
-medicalCardSchema.post('findOneAndDelete', async (doc) => { await removeLabResults(doc?._id); });
-medicalCardSchema.post('deleteOne', { document: true, query: false }, async (doc) => { await removeLabResults(doc._id); });
+medicalCardSchema.post('findOneAndDelete', async (doc) => { await removeCardDocuments(doc?._id); });
+medicalCardSchema.post('deleteOne', { document: true, query: false }, async (doc) => { await removeCardDocuments(doc._id); });
 
 module.exports = mongoose.models.MedicalCard || mongoose.model('MedicalCard', medicalCardSchema);
 module.exports.BLOOD_TYPES = BLOOD_TYPES;

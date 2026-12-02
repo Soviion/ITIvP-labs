@@ -1,15 +1,3 @@
-# MedClinic: «Твой талон» (сайт пациентов) и «Моя клиника» (кабинет врача)
-#
-# В стеке два сервиса: backend (Node.js + Express + Socket.IO) и frontend (React, отдаёт nginx).
-# Базы данных (PostgreSQL, MongoDB, Redis) работают в своих контейнерах и в этот стек не входят: адреса в .env.
-# Наружу порты не публикуются: контейнеры подключены к внешней сети proxy, домен и HTTPS настраивает обратный прокси.
-#   medclinic-frontend:80   – сайт
-#   medclinic-backend:3000  – API и WebSocket (в обратном прокси у этого адреса включите поддержку WebSocket)
-#
-# Запуск на сервере (проект лежит в /opt/stacks/MedClinic, рядом файл .env):
-#   docker compose up -d --build
-# Запуск на своём компьютере: см. docker-compose.local.yml и раздел «Docker» в README.md.
-
 services:
   medclinic-backend:
     build:
@@ -22,8 +10,7 @@ services:
     environment:
       TZ: Europe/Minsk
       PORT: "3000"
-      # сервер стоит за обратным прокси: лимиты по IP должны видеть настоящий адрес посетителя
-      TRUST_PROXY: "1"
+      TRUST_PROXY: "1" # смотрим реальные адреса пользоватлей для защиты от подбора
     dns:
       - 1.1.1.1
       - 8.8.8.8
@@ -46,7 +33,6 @@ services:
       dockerfile: Dockerfile
     container_name: medclinic-frontend
     restart: unless-stopped
-    # из .env контейнер берёт VITE_API_URL: адрес API для браузера (см. client/docker/40-app-config.sh)
     env_file:
       - ${MEDCLINIC_DIR:-/opt/stacks/MedClinic}/.env
     environment:

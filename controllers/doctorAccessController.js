@@ -1,27 +1,12 @@
-const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const { User, Doctor } = require('../models');
 const ApiError = require('../utils/ApiError');
 const { getBody } = require('../utils/request');
 const { normalizeEmail } = require('../utils/authInput');
-const { checkPasswordStrength } = require('../utils/passwordPolicy');
+const generatePassword = require('../utils/generatePassword');
 const { bcryptRounds, client } = require('../config/auth');
 const { sendAccessEmail } = require('../services/mailer');
 const clinic = require('../services/documents/clinic');
-
-// Пароль без похожих символов (0/O, 1/l/I), чтобы его можно было спокойно переписать из письма
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-const SPECIALS = '!@#$%&*?';
-
-function generatePassword() {
-  for (let attempt = 0; attempt < 50; attempt += 1) {
-    const body = Array.from(crypto.randomBytes(11), (byte) => ALPHABET[byte % ALPHABET.length]).join('');
-    const password = `${body}${SPECIALS[crypto.randomInt(SPECIALS.length)]}${crypto.randomInt(2, 10)}`;
-    // подходит под ту же политику, что и пароли пациентов (заглавная, строчная, цифра, спецсимвол)
-    if (!checkPasswordStrength(password, {}).length) return password;
-  }
-  throw new ApiError(500, 'Не удалось создать пароль');
-}
 
 // POST /doctor/access { email } — открыть доступ новому врачу.
 // Пароль создаётся на сервере, сразу записывается в базу вместе с учёткой и уходит на почту в письме.

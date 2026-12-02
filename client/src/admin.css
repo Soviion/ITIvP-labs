@@ -1,0 +1,26 @@
+/* Раздел администратора в кабинете «Моя клиника». Таблицы и панели берутся из doctor.css, здесь только своё.
+   Мобильной раскладки нет: кабинет открывается только на компьютере */
+
+.adm-break { overflow-wrap: anywhere; }
+.adm-mono { font-family: var(--mono); font-size: 13px; }
+
+/* список */
+.adm-busy { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13px; }
+.adm-stale { opacity: 0.55; }
+.adm-pager { display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 12px 16px; font-size: 14px; color: var(--ink-2); }
+
+.adm-unfilled { margin-top: 20px; padding: 0; overflow: hidden; }
+.adm-unfilled ul { padding: 4px 18px 8px; }
+.adm-unfilled li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.adm-unfilled li:last-child { border-bottom: 0; }
+
+/* пациент: полоса действий над профилем и медкартой */
+.adm-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 18px; padding: 12px 18px; }
+.adm-actions-info { display: grid; min-width: 0; line-height: 1.35; }
+.adm-actions-info strong { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+.adm-actions-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* окна */
+.adm-form { display: grid; gap: 14px; }
+.adm-form p { line-height: 1.55; }
+.adm-notes { display: grid; gap: 6px; padding-left: 18px; list-style: disc; color: var(--ink-2); line-height: 1.5; }

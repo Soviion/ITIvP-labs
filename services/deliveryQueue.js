@@ -12,14 +12,21 @@ const Message = require('../mongo/models/Message');
 const TTL_SECONDS = 30 * 24 * 3600;
 const listKey = (recipientKey) => `chat:pending:${recipientKey}`;
 
+// адресаты, чей список в Redis может быть неполным: запись не удалась, хотя соединение было. Для них ищем в MongoDB
+const incomplete = new Set();
+
 // Положить id сообщения в очередь адресата. false — Redis недоступен (сообщение всё равно найдётся в MongoDB)
 async function enqueue(recipientKey, messageId) {
   const redis = getRedis();
-  if (!redis) return false;
+  if (!redis) {
+    incomplete.add(recipientKey);
+    return false;
+  }
   try {
     await redis.multi().rpush(listKey(recipientKey), String(messageId)).expire(listKey(recipientKey), TTL_SECONDS).exec();
     return true;
   } catch (err) {
+    incomplete.add(recipientKey);
     console.error(`Очередь доставки: не удалось записать в Redis: ${err.message}`);
     return false;
   }
@@ -40,12 +47,14 @@ async function drainIds(recipientKey) {
 
 // Недоставленные сообщения адресата по порядку (беседа, номер). Если загрузка из MongoDB не удалась, id возвращаются в очередь
 async function takePending(recipientKey) {
-  const ids = await drainIds(recipientKey);
+  const drained = await drainIds(recipientKey);
+  const ids = incomplete.delete(recipientKey) ? null : drained;
   const filter = ids ? { _id: { $in: ids }, deliveredAt: null } : { recipientKey, deliveredAt: null };
   try {
     return await Message.find(filter).sort({ conversationId: 1, seq: 1 }).lean();
   } catch (err) {
     if (ids) await Promise.all(ids.map((id) => enqueue(recipientKey, id)));
+    else incomplete.add(recipientKey);
     throw err;
   }
 }
@@ -62,11 +71,14 @@ async function reconcile() {
       list.push(String(row._id));
       byRecipient.set(row.recipientKey, list);
     });
+    // список не удаляется целиком: сообщение, поставленное в очередь во время пересборки, не должно потеряться.
+    // Каждый id сначала убирается и добавляется заново, поэтому повторов не бывает
     await Promise.all([...byRecipient].map(([recipientKey, ids]) => {
-      const transaction = redis.multi().del(listKey(recipientKey));
-      ids.forEach((id) => transaction.rpush(listKey(recipientKey), id));
+      const transaction = redis.multi();
+      ids.forEach((id) => transaction.lrem(listKey(recipientKey), 0, id).rpush(listKey(recipientKey), id));
       return transaction.expire(listKey(recipientKey), TTL_SECONDS).exec();
     }));
+    incomplete.clear();
     if (rows.length) console.log(`Очередь доставки: из MongoDB восстановлено сообщений: ${rows.length}`);
   } catch (err) {
     console.error(`Очередь доставки: не удалось пересобрать из MongoDB: ${err.message}`);

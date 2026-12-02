@@ -3,6 +3,7 @@ import Banner from '../../ui/Banner';
 import Button from '../../ui/Button';
 import Modal from '../../ui/Modal';
 import Spinner from '../../ui/Spinner';
+import { isTouch } from '../../utils/device';
 import useConversation, { messageStatus } from './useConversation';
 import '../../questions.css';
 
@@ -46,6 +47,7 @@ export default function QuestionWindow({ conversation: initial, side, onClose })
   const inputRef = useRef(null);
   const nearBottom = useRef(true);
   const inputId = useId();
+  const [touch] = useState(isTouch); // на телефоне нет Shift+Enter: Enter переносит строку, отправляет кнопка
 
   // к новым сообщениям прокручиваем, только если читатель и так внизу (или сам только что написал)
   useEffect(() => {
@@ -53,7 +55,7 @@ export default function QuestionWindow({ conversation: initial, side, onClose })
     if (body && nearBottom.current) body.scrollTop = body.scrollHeight;
   }, [chat.messages, chat.load]);
 
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => { if (!touch) inputRef.current?.focus(); }, [touch]);
 
   const onScroll = () => {
     const body = bodyRef.current;
@@ -71,7 +73,7 @@ export default function QuestionWindow({ conversation: initial, side, onClose })
   }
 
   const onKeyDown = (event) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (!touch && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       submit();
     }
@@ -149,7 +151,7 @@ export default function QuestionWindow({ conversation: initial, side, onClose })
       </div>
 
       {/* вне прокручиваемой области: напоминание должно быть на виду всегда */}
-      <p className="qa-note">Это не экстренная связь. При угрозе жизни звоните <b>103</b>.</p>
+      <p className="qa-note">Это не экстренная связь. При угрозе жизни звоните <a href="tel:103"><b>103</b></a>.</p>
 
       <form className="modal-footer qa-composer" onSubmit={submit}>
         <div className="qa-input">
@@ -162,7 +164,7 @@ export default function QuestionWindow({ conversation: initial, side, onClose })
             value={text}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Напишите сообщение. Enter — отправить, Shift+Enter — новая строка"
+            placeholder={touch ? 'Сообщение' : 'Напишите сообщение. Enter — отправить, Shift+Enter — новая строка'}
           />
           {text.length > MAX_LENGTH - 200 && <span className="qa-count" aria-live="polite">{text.length}/{MAX_LENGTH}</span>}
         </div>

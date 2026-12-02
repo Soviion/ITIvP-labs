@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fullName, shortName } from '../utils/appointments';
 import { formatDayHeading } from '../utils/dates';
 import { updatePendingSlot } from '../utils/pendingSlot';
 import useSlotHold from '../realtime/useSlotHold';
+import { isPhoneWidth } from '../utils/device';
 import { doctorTitle, profileFor } from '../data/doctorProfiles';
 import Button from '../ui/Button';
 import DoctorPhoto from '../ui/DoctorPhoto';
@@ -45,8 +46,11 @@ export default function BookingPanel({ doctors, initial, mode, onSubmit, refresh
   const visibleDoctors = doctors.list.filter((d) => specialty === 'all' || d.specialty?.name === specialty);
   const doctor = doctors.list.find((d) => d.id === selection.doctorId);
 
+  // На телефоне список врачей занимает весь экран, и следующего шага не видно: после выбора прокручиваем к дате
+  const doctorStepRef = useRef(null);
   const pickDoctor = (id) => {
     if (id !== selection.doctorId) setSelection({ doctorId: id, date: null, time: null });
+    if (isPhoneWidth()) requestAnimationFrame(() => doctorStepRef.current?.nextElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
   const heading = selection.date ? formatDayHeading(selection.date) : null;
@@ -55,7 +59,7 @@ export default function BookingPanel({ doctors, initial, mode, onSubmit, refresh
   return (
     <section className="card booking" aria-label="Запись на приём">
       {/* ---------- 1. Врач ---------- */}
-      <div className="bstep">
+      <div className="bstep" ref={doctorStepRef}>
         <header><span className="rstep-num">1</span><h2>Выберите врача</h2></header>
 
         {(doctors.status === 'loading' || (doctors.status === 'error' && !doctors.error)) && <div className="state-loading"><Spinner size={18} />Загружаем список врачей…</div>}

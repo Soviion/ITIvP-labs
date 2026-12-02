@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { profileFor, yearsWord } from '../data/doctorProfiles';
+import { experienceText, profileFor } from '../data/doctorProfiles';
+import '../doctorProfile.css';
 import { fullName, shortName } from '../utils/appointments';
 import DoctorPhoto from '../ui/DoctorPhoto';
 import Icon from '../ui/Icon';
@@ -34,13 +35,14 @@ export default function HonorBoard({ doctors }) {
       <ul>
         {picked.map((doctor) => {
           const profile = profileFor(doctor);
+          const experience = experienceText(profile);
           return (
             <li key={doctor.id} className="honor-item">
               <DoctorPhoto look={profile.look} photo={profile.photo} size={56} rounded={12} label={fullName(doctor)} />
               <div className="honor-info">
                 <strong>{fullName(doctor)}</strong>
                 <span>{profile.position}</span>
-                <span className="honor-exp">Стаж {profile.experience} {yearsWord(profile.experience)}</span>
+                {experience && <span className="honor-exp">{experience}</span>}
               </div>
               <Link to={`/doctors/${doctor.id}`} state={{ name: shortName(doctor) }} className="btn btn-secondary btn-sm">Подробнее</Link>
             </li>

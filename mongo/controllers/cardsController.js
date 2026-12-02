@@ -10,7 +10,7 @@ const { mirror, syncRecordFromCard, syncRecordListChange, syncPatientFromCard, P
 const CARD_FIELDS = ['patientId', 'cardNumber', 'patient', 'bloodType', 'heightCm', 'weightKg', 'anamnesis', 'allergies', 'tags', 'diseases', 'medications', 'visits'];
 
 const notFound = (id) => new ApiError(404, `Карта с id=${id} не найдена`);
-const updateOptions = { new: true, runValidators: true }; 
+const updateOptions = { returnDocument: 'after', runValidators: true }; 
 
 // CRUD'ы
 
@@ -101,7 +101,7 @@ exports.addDisease = async (req, res) => {
 exports.removeDisease = async (req, res) => {
   const before = await MedicalCard.findById(req.params.id);
   const removed = before?.diseases.id(req.params.diseaseId);
-  const card = await MedicalCard.findByIdAndUpdate(req.params.id, { $pull: { diseases: { _id: req.params.diseaseId } } }, { new: true });
+  const card = await MedicalCard.findByIdAndUpdate(req.params.id, { $pull: { diseases: { _id: req.params.diseaseId } } }, { returnDocument: 'after' });
   if (!card) throw notFound(req.params.id);
   if (removed) await mirror('удаление заболевания', () => syncRecordListChange(card.patientId, 'diseases', { removed }));
   res.json(card.diseases);
@@ -149,7 +149,7 @@ exports.extendPrescription = async (req, res) => {
     { _id: req.params.id },
     { $inc: { 'visits.$[visit].prescriptions.$[drug].days': extra } },
     {
-      new: true,
+      returnDocument: 'after',
       arrayFilters: [{ 'visit._id': new mongoose.Types.ObjectId(req.params.visitId) }, { 'drug.drug': drug.trim() }],
     },
   );
@@ -167,7 +167,7 @@ exports.addTags = async (req, res) => {
 };
 
 exports.removeTag = async (req, res) => {
-  const card = await MedicalCard.findByIdAndUpdate(req.params.id, { $pull: { tags: req.params.tag.toLowerCase() } }, { new: true });
+  const card = await MedicalCard.findByIdAndUpdate(req.params.id, { $pull: { tags: req.params.tag.toLowerCase() } }, { returnDocument: 'after' });
   if (!card) throw notFound(req.params.id);
   res.json(card.tags);
 };

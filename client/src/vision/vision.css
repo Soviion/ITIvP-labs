@@ -169,7 +169,7 @@ html[data-vision] table, html[data-vision] .data-table, html[data-vision] .dr-ta
 html[data-vision] th, html[data-vision] td { border-color: var(--line-strong) !important; }
 html[data-vision] .data-table th, html[data-vision] .dr-table th, html[data-vision] th { background: var(--surface-2); color: var(--ink); font-weight: 700; }
 html[data-vision] .data-table td, html[data-vision] .dr-table td { border-bottom: 2px solid var(--line-strong); }
-html[data-vision] .tabs, html[data-vision] .cabinet-tabs { border-bottom: 2px solid var(--line-strong); }
+html[data-vision] .tabs { border-bottom: 2px solid var(--line-strong); }
 html[data-vision] .tab { color: var(--ink); background: transparent; border-color: transparent; border-bottom-color: var(--line-strong); font-weight: 700; }
 html[data-vision] .tab.is-active, html[data-vision] .tab[aria-pressed='true'] { border-color: var(--line-strong); border-bottom-color: var(--accent); border-bottom-width: 5px; color: var(--accent); }
 

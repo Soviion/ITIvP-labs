@@ -76,6 +76,13 @@ function ScanStep({ setup, onNext, onBack }) {
         <p className="muted">В приложении нажмите «+», выберите «Сканировать QR-код» и наведите камеру телефона на экран.</p>
       </div>
 
+      {setup.otpauthUrl && (
+        <div className="only-mobile mobile-otpauth">
+          <p>Приложение на этом же телефоне? Сканировать не нужно, добавьте аккаунт кнопкой.</p>
+          <a href={setup.otpauthUrl} className="btn btn-primary btn-block">Открыть в приложении</a>
+        </div>
+      )}
+
       <div className="scan-layout">
         <div className="qr" role="img" aria-label="QR-код для добавления аккаунта в Google Authenticator">
           <img src={setup.qrCode} alt="" width="220" height="220" />

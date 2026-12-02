@@ -98,8 +98,8 @@ export default function ContactsPage() {
           <span className="contacts-icon"><Icon name="phone" size={18} /></span>
           <h2>Телефоны</h2>
           <dl className="contacts-dl">
-            <div><dt>Регистратура</dt><dd className="mono">+375 (17) 000-00-00</dd></div>
-            <div><dt>Справочная</dt><dd className="mono">+375 (17) 000-00-01</dd></div>
+            <div><dt>Регистратура</dt><dd className="mono"><a href="tel:+375170000000">+375 (17) 000-00-00</a></dd></div>
+            <div><dt>Справочная</dt><dd className="mono"><a href="tel:+375170000001">+375 (17) 000-00-01</a></dd></div>
           </dl>
         </section>
         <section className="card contacts-tile">
@@ -114,13 +114,13 @@ export default function ContactsPage() {
         <section className="card contacts-tile">
           <span className="contacts-icon"><Icon name="mail" size={18} /></span>
           <h2>Почта</h2>
-          <p>help@talon.example</p>
+          <p><a href="mailto:help@talon.example">help@talon.example</a></p>
           <p className="muted">Отвечаем в рабочие дни в течение суток.</p>
         </section>
       </div>
 
       <div className="contacts-alert" role="note">
-        <strong>Экстренная помощь: 103 или 112</strong>
+        <strong>Экстренная помощь: <a href="tel:103">103</a> или <a href="tel:112">112</a></strong>
         <span>Сервис «Твой талон» не заменяет экстренную помощь. При угрозе жизни не записывайтесь на приём, а сразу звоните.</span>
       </div>
 

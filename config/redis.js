@@ -2,9 +2,12 @@ require('dotenv').config({ quiet: true });
 
 const Redis = require('ioredis');
 
-// Redis нужен чату как очередь доставки сообщений офлайн-получателю (см. services/deliveryQueue.js),
-// а в дальнейшем — для кеша и сессий. Подключение необязательное: без REDIS_URI или при недоступном сервере
-// всё продолжает работать, очередь тогда строится по MongoDB. Адрес с паролем в лог не попадает.
+// Redis используется для трёх вещей, и во всех есть запасной путь:
+//   очередь доставки сообщений офлайн-получателю (services/deliveryQueue.js) — без Redis ищется в MongoDB;
+//   счётчики ограничения запросов (middleware/redisRateStore.js) — без Redis считаются в памяти процесса;
+//   кеш открытого справочника врачей (services/cache.js) — без Redis данные читаются из PostgreSQL.
+// Подключение необязательное: без REDIS_URI или при недоступном сервере всё продолжает работать.
+// Адрес с паролем в лог не попадает.
 
 let client = null;
 const readyListeners = new Set();
@@ -14,7 +17,7 @@ const isReady = () => client?.status === 'ready';
 
 function connectRedis() {
   if (!isEnabled()) {
-    console.warn('Redis: REDIS_URI не задан в .env — очередь доставки сообщений работает через MongoDB');
+    console.warn('Redis: REDIS_URI не задан в .env — очередь, лимиты запросов и кеш работают без него');
     return null;
   }
   if (client) return client;
@@ -24,6 +27,8 @@ function connectRedis() {
     enableOfflineQueue: false,
     maxRetriesPerRequest: 1,
     connectTimeout: 5000,
+    // если связь «зависла» без разрыва, запрос сайта не должен ждать Redis дольше секунды
+    commandTimeout: 1000,
     retryStrategy: (attempt) => Math.min(attempt * 1000, 10000),
   });
 
@@ -51,4 +56,20 @@ const onRedisReady = (listener) => {
   return () => readyListeners.delete(listener);
 };
 
-module.exports = { connectRedis, getRedis, onRedisReady, isEnabled };
+const redisState = () => {
+  if (!isEnabled()) return 'disabled';
+  return isReady() ? 'connected' : 'disconnected';
+};
+
+async function closeRedis() {
+  if (!client) return;
+  const closing = client;
+  client = null;
+  try {
+    await closing.quit();
+  } catch {
+    closing.disconnect(); // связи нет — просто прекращаем попытки
+  }
+}
+
+module.exports = { connectRedis, closeRedis, getRedis, onRedisReady, redisState, isEnabled };

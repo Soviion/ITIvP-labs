@@ -55,6 +55,27 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false,
       defaultValue: true,
     },
+    // Профиль, который видят пациенты. Врач заполняет его сам, проверки — в services/doctorProfile.js
+    position: DataTypes.STRING(160),
+    startYear: DataTypes.SMALLINT,
+    quote: DataTypes.STRING(200),
+    about: DataTypes.TEXT,
+    education: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] }, // [{ year, title, note }]
+    career: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] }, // [{ years, place, role }]
+    focus: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    achievements: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    languages: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    photo: DataTypes.BLOB, // JPEG 480×480, отдаётся только по GET /doctors/:id/photo
+    photoUpdatedAt: DataTypes.DATE,
+    // номер версии фото (null — фото нет): по нему клиент строит адрес картинки
+    photoVersion: {
+      type: DataTypes.VIRTUAL,
+      get() {
+        const updatedAt = this.getDataValue('photoUpdatedAt');
+        if (updatedAt === undefined) return undefined; // колонку не запрашивали
+        return updatedAt ? new Date(updatedAt).getTime() : null;
+      },
+    },
     fullName: {
       type: DataTypes.VIRTUAL,
       get() {
@@ -67,6 +88,8 @@ module.exports = (sequelize, DataTypes) => {
     tableName: 'doctors',
     underscored: true,
     paranoid: true,
+    // само фото не попадает ни в один ответ и не читается из базы без явного запроса
+    defaultScope: { attributes: { exclude: ['photo'] } },
   });
 
   return Doctor;
