@@ -18,7 +18,7 @@ export default function Logo() {
     <span className="logo">
       <LogoMark />
       <span className="logo-text">
-        <strong>Твой талон</strong>
+        <strong>Твоя клиника</strong>
         <small>запись к врачу онлайн</small>
       </span>
     </span>

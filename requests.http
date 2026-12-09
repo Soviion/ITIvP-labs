@@ -183,14 +183,13 @@ GET {{host}}/unknown-route
 ########## MongoDB (лабораторная №6) ##########
 # Нужен вход сотрудником (роль staff). Подставьте свои почту и пароль.
 
-# Логин и пароль сотрудника берутся из .env (STAFF_EMAIL, STAFF_PASSWORD), в этом файле их нет
 ### @name login
 POST {{host}}/auth/login
 Content-Type: application/json
 
 {
-  "login": "{{$dotenv STAFF_EMAIL}}",
-  "password": "{{$dotenv STAFF_PASSWORD}}"
+  "login": "alexeyyakovchik09@gmail.com",
+  "password": "vHDaCzcgB3Gtzqh!"
 }
 
 ###

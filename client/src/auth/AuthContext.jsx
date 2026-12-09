@@ -32,7 +32,7 @@ const expiryOf = (token) => {
   return exp ? exp * 1000 : null;
 };
 
-// portal: 'site' («Твой талон») или 'doctor' («Моя клиника»): у каждого входа своя сессия и свой токен
+// portal: 'site' («Твоя клиника») или 'doctor' («Моя клиника»): у каждого входа своя сессия и свой токен
 export function AuthProvider({ portal = 'site', children }) {
   const [state, setState] = useState(() => initialState(portal));
 

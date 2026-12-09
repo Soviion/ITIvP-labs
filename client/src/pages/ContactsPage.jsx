@@ -79,7 +79,7 @@ function RouteMap() {
 export default function ContactsPage() {
   return (
     <>
-      <title>Контакты и FAQ — Твой талон</title>
+      <title>Контакты и FAQ — Твоя клиника</title>
       <div className="page-head">
         <div>
           <h1>Контакты и FAQ</h1>
@@ -114,14 +114,14 @@ export default function ContactsPage() {
         <section className="card contacts-tile">
           <span className="contacts-icon"><Icon name="mail" size={18} /></span>
           <h2>Почта</h2>
-          <p><a href="mailto:help@talon.example">help@talon.example</a></p>
+          <p><a href="mailto:help@klinika.example">help@klinika.example</a></p>
           <p className="muted">Отвечаем в рабочие дни в течение суток.</p>
         </section>
       </div>
 
       <div className="contacts-alert" role="note">
         <strong>Экстренная помощь: <a href="tel:103">103</a> или <a href="tel:112">112</a></strong>
-        <span>Сервис «Твой талон» не заменяет экстренную помощь. При угрозе жизни не записывайтесь на приём, а сразу звоните.</span>
+        <span>Сервис «Твоя клиника» не заменяет экстренную помощь. При угрозе жизни не записывайтесь на приём, а сразу звоните.</span>
       </div>
 
       <div className="contacts-cols">

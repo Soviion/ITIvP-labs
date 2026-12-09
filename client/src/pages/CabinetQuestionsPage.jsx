@@ -7,7 +7,7 @@ export default function CabinetQuestionsPage() {
     <QuestionsPage
       side="patient"
       title="Мои вопросы"
-      siteName="Твой талон"
+      siteName="Твоя клиника"
       lead="Переписка с врачами. Если врач не в сети, он ответит позже: ответ придёт сюда, а в меню загорится красный кружок."
       emptyText="Откройте профиль врача и нажмите «Задать вопрос»."
       emptyAction={<Link to="/" className="btn btn-primary">Выбрать врача</Link>}

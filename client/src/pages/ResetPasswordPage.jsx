@@ -75,7 +75,7 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="register">
-      <title>Сброс пароля — Твой талон</title>
+      <title>Сброс пароля — Твоя клиника</title>
       <div className="page-head">
         <div>
           <h1>Сброс пароля</h1>

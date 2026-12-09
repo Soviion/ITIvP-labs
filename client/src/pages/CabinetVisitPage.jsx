@@ -83,7 +83,7 @@ function VisitView({ visitId }) {
 
   return (
     <>
-      <title>{`Приём от ${fmtDate(visit.date)} — Твой талон`}</title>
+      <title>{`Приём от ${fmtDate(visit.date)} — Твоя клиника`}</title>
       <div className="page-head">
         <div>
           <h1>Приём от {fmtDate(visit.date)}</h1>

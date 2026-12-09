@@ -13,7 +13,7 @@ function signAccessToken(user) {
   );
 }
 
-// portal — для какого входа выдан временный токен: 'site' («Твой талон») или 'doctor' («Моя клиника»).
+// portal — для какого входа выдан временный токен: 'site' («Твоя клиника») или 'doctor' («Моя клиника»).
 // Токен одного входа не подходит для подтверждения кода в другом.
 function signTwoFactorToken(user, portal) {
   return jwt.sign(

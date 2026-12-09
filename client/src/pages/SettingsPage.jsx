@@ -4,7 +4,7 @@ import { EmailCard, PasswordCard, TwoFactorCard } from '../components/SettingsCa
 export default function SettingsPage() {
   return (
     <>
-      <title>Настройки — Твой талон</title>
+      <title>Настройки — Твоя клиника</title>
       <div className="page-head">
         <div>
           <h1>Настройки</h1>

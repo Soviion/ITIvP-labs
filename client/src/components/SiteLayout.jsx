@@ -111,7 +111,7 @@ export default function SiteLayout() {
       )}
       <header className="topbar">
         <div className="topbar-inner">
-          <NavLink to="/" className="brand" aria-label="Твой талон — на главную"><Logo /></NavLink>
+          <NavLink to="/" className="brand" aria-label="Твоя клиника — на главную"><Logo /></NavLink>
           <nav className="nav" aria-label="Основная навигация">
             {/* Запись на приём – главная страница, на неё ведёт логотип; в шапке быстрый доступ к разделам пациента */}
             {status === 'authed' && !isStaff && (
@@ -149,7 +149,7 @@ function SiteFooter({ onLowVision }) {
     <footer className="site-footer">
       <div className="site-footer-inner">
         <section className="footer-about" aria-label="О сервисе">
-          <strong className="footer-title">Твой талон</strong>
+          <strong className="footer-title">Твоя клиника</strong>
           <p>Онлайн-запись к врачам поликлиники. Выберите специалиста, день и время — талон появится в личном кабинете, а напоминание придёт на почту.</p>
           <p className="footer-note">Сервис не заменяет экстренную помощь. При угрозе жизни звоните <a href="tel:103"><b>103</b></a>.</p>
         </section>
@@ -172,13 +172,13 @@ function SiteFooter({ onLowVision }) {
             <div><dt>Перерыв</dt><dd>13:00–14:00</dd></div>
             <div><dt>Телефон</dt><dd className="mono"><a href="tel:+375170000000">+375 (17) 000-00-00</a></dd></div>
             <div><dt>Адрес</dt><dd>г. Минск, ул. Примерная, 1</dd></div>
-            <div><dt>Почта</dt><dd>help@talon.example</dd></div>
+            <div><dt>Почта</dt><dd>help@klinika.example</dd></div>
           </dl>
         </section>
       </div>
 
       <div className="site-footer-bar">
-        <span>© {YEAR} Твой талон · Регистратура +375 (17) 000-00-00</span>
+        <span>© {YEAR} Твоя клиника · Регистратура +375 (17) 000-00-00</span>
         <Link to="/doctor/login" className="footer-doctor">Я врач</Link>
       </div>
     </footer>

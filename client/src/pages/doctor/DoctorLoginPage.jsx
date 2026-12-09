@@ -16,7 +16,7 @@ import '../../doctor.css';
 
 // В кабинет врача входят врачи и администратор
 const canEnter = (role) => role === 'doctor' || role === 'admin';
-const NOT_DOCTOR = 'Этот аккаунт не принадлежит врачу. Пациенты входят на сайте «Твой талон».';
+const NOT_DOCTOR = 'Этот аккаунт не принадлежит врачу. Пациенты входят на сайте «Твоя клиника».';
 
 function CredentialsStep({ onTwoFactor }) {
   const auth = useAuth();
@@ -176,7 +176,7 @@ export default function DoctorLoginPage() {
             ? <CredentialsStep onTwoFactor={(data) => { setSession(data); setStep('code'); }} />
             : <CodeStep session={session} onBack={() => backToCredentials()} onExpired={backToCredentials} />)}
 
-          <p className="dr-login-foot">Вы пациент? <Link to="/">Перейти на сайт «Твой талон»</Link></p>
+          <p className="dr-login-foot">Вы пациент? <Link to="/">Перейти на сайт «Твоя клиника»</Link></p>
         </div>
       </main>
     </div>

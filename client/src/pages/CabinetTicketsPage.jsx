@@ -49,7 +49,7 @@ export default function CabinetTicketsPage() {
 
   return (
     <>
-      <title>Мои талоны — Твой талон</title>
+      <title>Мои талоны — Твоя клиника</title>
       <div className="page-head">
         <div>
           <h1>Мои талоны</h1>

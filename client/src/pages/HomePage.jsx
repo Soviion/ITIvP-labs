@@ -131,7 +131,7 @@ export default function HomePage() {
 
   return (
     <>
-      <title>Запись на приём — Твой талон</title>
+      <title>Запись на приём — Твоя клиника</title>
       <div className="page-head">
         <div>
           <h1>Запись на приём</h1>

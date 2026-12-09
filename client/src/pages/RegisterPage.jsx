@@ -172,7 +172,7 @@ export default function RegisterPage() {
 
   return (
     <div className="register">
-      <title>Регистрация пациента — Твой талон</title>
+      <title>Регистрация пациента — Твоя клиника</title>
       <div className="page-head">
         <div>
           <h1>Регистрация пациента</h1>

@@ -36,7 +36,7 @@ export default function CabinetHistoryPage() {
 
   return (
     <>
-      <title>История болезни — Твой талон</title>
+      <title>История болезни — Твоя клиника</title>
       <div className="page-head">
         <div>
           <h1>История болезни</h1>

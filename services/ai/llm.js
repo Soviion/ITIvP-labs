@@ -35,7 +35,7 @@ async function request(provider, { system, messages, maxTokens, temperature, tim
   try {
     const response = await fetch(`${provider.baseUrl}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.apiKey}`, 'X-Title': 'Tvoi talon' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.apiKey}`, 'X-Title': 'Tvoya klinika' },
       body: JSON.stringify({
         model: provider.model,
         messages: [{ role: 'system', content: system }, ...messages],

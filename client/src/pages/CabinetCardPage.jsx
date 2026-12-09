@@ -235,7 +235,7 @@ export default function CabinetCardPage() {
 
   return (
     <>
-      <title>Медицинская карта — Твой талон</title>
+      <title>Медицинская карта — Твоя клиника</title>
       <div className="page-head"><div><h1>Медицинская карта</h1></div></div>
       {content}
     </>

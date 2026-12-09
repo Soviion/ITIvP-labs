@@ -199,9 +199,9 @@ export default function ChatWidget() {
   const empty = messages.length === 0;
 
   return (
-    <section ref={panelRef} tabIndex={-1} className="as-panel" role="dialog" aria-label="Помощник «Твой талон»" onKeyDown={(event) => { if (event.key === 'Escape') close(); }}>
+    <section ref={panelRef} tabIndex={-1} className="as-panel" role="dialog" aria-label="Помощник «Твоя клиника»" onKeyDown={(event) => { if (event.key === 'Escape') close(); }}>
       <header className="as-head">
-        <strong>Помощник «Твой талон»</strong>
+        <strong>Помощник «Твоя клиника»</strong>
         <div className="as-head-actions">
           <button type="button" className="btn btn-ghost btn-icon" onClick={clearDialog} disabled={empty && !pending} aria-label="Очистить диалог" title="Очистить диалог"><Icon name="trash" size={17} /></button>
           <button type="button" className="btn btn-ghost btn-icon" onClick={close} aria-label="Свернуть" title="Свернуть"><Icon name="chevronDown" size={18} /></button>

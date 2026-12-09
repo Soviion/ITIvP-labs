@@ -104,7 +104,7 @@ export default function DoctorLayout() {
       <footer className="dr-foot">
         <div className="dr-foot-inner">
           <span>Моя клиника · рабочее место врача</span>
-          <Link to="/">Сайт для пациентов «Твой талон»</Link>
+          <Link to="/">Сайт для пациентов «Твоя клиника»</Link>
         </div>
       </footer>
     </div>
