@@ -21,6 +21,16 @@ export const registerComplete = (registrationToken, profile, password) => api
   .post('/auth/register/complete', { registrationToken, ...toApiProfile(profile), password }, anonymous)
   .then(({ data }) => data);
 
+// ---------- Забыли пароль: код из письма → новый пароль ----------
+
+export const resetPasswordStart = (email) => api
+  .post('/auth/password/forgot', { email }, anonymous)
+  .then(({ data }) => data);
+
+export const resetPassword = (email, code, password) => api
+  .post('/auth/password/reset', { email, code, password }, anonymous)
+  .then(({ data }) => data);
+
 // ---------- Вход ----------
 
 // Ответ: либо { token, user }, либо { twoFactorRequired: true, tempToken }

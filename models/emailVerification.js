@@ -7,7 +7,7 @@ module.exports = (sequelize, DataTypes) => {
 
   EmailVerification.init({
     email: { type: DataTypes.STRING(120), allowNull: false },
-    purpose: { type: DataTypes.STRING(20), allowNull: false }, // register | change_email
+    purpose: { type: DataTypes.STRING(20), allowNull: false }, // register | change_email | reset
     userId: DataTypes.INTEGER,
     codeHash: { type: DataTypes.STRING(64), allowNull: false },
     expiresAt: { type: DataTypes.DATE, allowNull: false },

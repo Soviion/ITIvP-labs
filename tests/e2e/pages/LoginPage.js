@@ -1,5 +1,3 @@
-// Page Object окна входа («Личный кабинет») на главной странице.
-// Локаторы приватные (начинаются с _), тесты работают только через методы.
 const { By } = require('selenium-webdriver');
 const BasePage = require('./BasePage');
 

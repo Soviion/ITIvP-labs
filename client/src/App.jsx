@@ -15,6 +15,7 @@ import ContactsPage from './pages/ContactsPage';
 import DoctorPage from './pages/DoctorPage';
 import HomePage from './pages/HomePage';
 import RegisterPage from './pages/RegisterPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import SettingsPage from './pages/SettingsPage';
 import DoctorAppointmentsPage from './pages/doctor/DoctorAppointmentsPage';
 import DoctorLoginPage from './pages/doctor/DoctorLoginPage';
@@ -130,6 +131,7 @@ export default function App() {
               <Route path="contacts" element={<ContactsPage />} />
               <Route path="doctors/:id" element={<DoctorPage />} />
               <Route path="register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
+              <Route path="reset-password" element={<GuestOnly><ResetPasswordPage /></GuestOnly>} />
               <Route path="login" element={<Navigate to="/" replace />} />
 
               <Route path="cabinet" element={<RequireAuth><CabinetLayout /></RequireAuth>}>
