@@ -1,5 +1,3 @@
-// Автотесты окна входа: 1 позитивный и 3 негативных сценария.
-// Запуск: сначала поднять сервер и клиент, затем  npm test
 const { describe, it, before, after, afterEach } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -15,7 +13,7 @@ describe('Вход в личный кабинет', () => {
 
   before(async () => {
     const options = new edge.Options();
-    if (!process.env.HEADED) options.addArguments('--headless=new'); // HEADED=1 - показать окно браузера
+    if (!process.env.HEADED) options.addArguments('--headless=new');
     options.addArguments('--window-size=1366,900');
     driver = await new Builder().forBrowser('MicrosoftEdge').setEdgeOptions(options).build();
   });
@@ -24,7 +22,6 @@ describe('Вход в личный кабинет', () => {
     if (driver) await driver.quit();
   });
 
-  // перед каждым тестом открываем главную (после входа в прошлом тесте нужен чистый localStorage)
   async function openFresh() {
     await driver.get(BASE_URL + '/');
     await driver.executeScript('localStorage.clear(); sessionStorage.clear();');
@@ -32,7 +29,7 @@ describe('Вход в личный кабинет', () => {
     await page.open();
   }
 
-  // после каждого теста сохраняем скриншот (нужны для отчёта)
+  // скрины
   afterEach(async (t) => {
     const image = await driver.takeScreenshot();
     const name = t.name.split(':')[0].replace(/[^\w]/g, '_') + '.png';

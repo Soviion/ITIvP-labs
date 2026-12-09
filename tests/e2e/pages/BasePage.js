@@ -1,5 +1,3 @@
-// Базовый класс для всех страниц (Page Object).
-// Здесь общие действия с элементами и явные ожидания, чтобы не повторять их в каждой странице.
 const { until } = require('selenium-webdriver');
 const { BASE_URL, TIMEOUT } = require('../config');
 
@@ -20,7 +18,7 @@ class BasePage {
     return element;
   }
 
-  // есть ли элемент на странице прямо сейчас (без ожидания)
+  // есть ли элемент на странице прямо сейчас
   async exists(locator) {
     const found = await this.driver.findElements(locator);
     return found.length > 0;

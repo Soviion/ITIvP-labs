@@ -24,11 +24,15 @@ function getTransporter() {
 const SUBJECTS = {
   register: 'Код подтверждения почты — Твой талон',
   change_email: 'Код для смены почты — Твой талон',
+  reset: 'Код для сброса пароля — Твой талон',
 };
 
-// Письмо с одноразовым 6-значным кодом (регистрация и смена почты)
+// Письмо с одноразовым 6-значным кодом (регистрация, смена почты, сброс пароля)
 async function sendCodeEmail(to, code, purpose, ttlMinutes) {
-  const action = purpose === 'change_email' ? 'смены почты в личном кабинете' : 'регистрации в личном кабинете пациента';
+  const action = {
+    change_email: 'смены почты в личном кабинете',
+    reset: 'сброса пароля в личном кабинете',
+  }[purpose] ?? 'регистрации в личном кабинете пациента';
   await getTransporter().sendMail({
     from: smtp.from,
     to,

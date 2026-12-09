@@ -1,6 +1,7 @@
 const express = require('express');
 const controller = require('../controllers/authController');
 const registration = require('../controllers/registrationController');
+const passwordReset = require('../controllers/passwordResetController');
 const auth = require('../middleware/auth');
 const limiters = require('../middleware/rateLimit');
 
@@ -12,6 +13,10 @@ router.use(limiters.general);
 router.post('/register/start', limiters.mail, registration.start);
 router.post('/register/verify', limiters.credentials, registration.verify);
 router.post('/register/complete', limiters.credentials, registration.complete);
+
+// Забыли пароль: код из письма → новый пароль
+router.post('/password/forgot', limiters.mail, passwordReset.start);
+router.post('/password/reset', limiters.credentials, passwordReset.complete);
 
 router.post('/login', limiters.credentials, controller.login);
 router.post('/doctor/login', limiters.credentials, controller.doctorLogin);
