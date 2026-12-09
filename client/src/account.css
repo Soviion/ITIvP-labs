@@ -20,6 +20,9 @@
 /* Ссылка на регистрацию в окне входа: обычная, не акцентная */
 .login-foot-link { color: var(--ink-2); font-weight: 450; text-decoration: underline; text-underline-offset: 2px; }
 .login-foot-link:hover { color: var(--ink); }
+/* второстепенная подсказка под полем пароля: не привлекает внимания, пока не нужна */
+.login-help { align-self: flex-end; margin-top: -6px; font-size: 13px; color: var(--ink-3); text-decoration: none; }
+.login-help:hover { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 2px; }
 
 @media (max-width: 560px) {
   .login-callout { flex-direction: column; align-items: stretch; }

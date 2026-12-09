@@ -87,9 +87,9 @@ function CredentialsStep({ defaultEmail, onTwoFactor }) {
       )}
 
       <PasswordField label="Пароль" value={password} onChange={setPassword} error={errors.password} autoComplete="current-password" autoFocus={Boolean(defaultEmail)} />
+      <Link to="/reset-password" className="login-help">Не получается войти?</Link>
 
       <Button type="submit" variant="primary" className="btn-block" loading={loading}>Войти</Button>
-      {mode === 'email' && <p className="login-foot"><Link to="/reset-password" className="login-foot-link">Забыли пароль?</Link></p>}
     </form>
   );
 }
